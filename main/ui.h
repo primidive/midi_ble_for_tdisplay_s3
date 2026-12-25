@@ -1,10 +1,10 @@
 /*
  * Screen drawing (320x170 landscape).
- *   Header : slot number (* = unsaved), BLE MIDI indicator, view name, NAV/EDIT
- *   NOTES  : 8 buttons per page: button number + up to 4 chord notes
- *   SOUND  : 8 buttons per page: patch, channel, volume
- *   INFO   : firmware, Bluetooth, Wi-Fi/IP, keyboard status and key help
- * The page follows the selected button (buttons 1-8 / 9-16), like the original.
+ *   Header : slot number (* = unsaved), BLE MIDI indicator, song title,
+ *            NAV/EDIT, battery
+ *   TABLE  : 8 buttons per page, all 7 columns: N1-N4, PAT, CH, VEL
+ *   INFO   : firmware, song, Bluetooth, Wi-Fi/IP, keyboard status and key help
+ * The page follows the selected button (buttons 1-8 / 9-16).
  */
 #pragma once
 #include <stdbool.h>

@@ -1,5 +1,6 @@
 menu "Device network settings"
-    # Wi-Fi SSID/password and the Bluetooth MIDI name are set in main/user_config.h
+    # Wi-Fi SSID/password come from the WIFI_SSID / WIFI_PASSWORD environment
+    # variables; the Bluetooth MIDI name is set in main/user_config.h
 
 
     config OTA_PASSWORD
