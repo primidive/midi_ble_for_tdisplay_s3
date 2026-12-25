@@ -1,0 +1,39 @@
+menu "Device network settings"
+    # Wi-Fi SSID/password and the Bluetooth MIDI name are set in main/user_config.h
+
+
+    config OTA_PASSWORD
+        string "OTA upload password"
+        default ""
+        help
+            If set, firmware uploads must include this value in the
+            X-OTA-Password HTTP header. Leave empty to allow anyone on
+            your network to upload firmware (not recommended).
+
+    config DEVICE_HOSTNAME
+        string "Device hostname"
+        default "tdisplay-s3"
+        help
+            Network name. The device answers to <name>.local (mDNS), so
+            ./ota.sh and the web page work without knowing its IP address.
+
+endmenu
+
+menu "MIDI controller settings"
+
+    config MIDI_NOTE_VELOCITY
+        int "Note-on velocity"
+        range 1 127
+        default 127
+
+    config MIDI_DEFAULT_BANK_MSB
+        int "Bank select MSB (CC0) for patches 1-128"
+        range 0 127
+        default 81
+        help
+            Sent with every program change for patches 1-128. The original
+            Arduino sketch used 81 for a Roland instrument (0 for a Korg iPad
+            app). Patches above 128 use the bank from the extra-patch table
+            in midi_init.h.
+
+endmenu

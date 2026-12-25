@@ -1,0 +1,67 @@
+/*
+ * MIDI controller application: CardKB2 keys -> BLE MIDI, preset editing.
+ *
+ * Key layout (physical CardKB2 keys, modifiers ignored):
+ *   Play buttons 1-16 :   1:Space  2:l   3:p   4:0
+ *                         5:n      6:j   7:i   8:8
+ *                         9:v     10:g  11:y  12:6
+ *                        13:x     14:d  15:r  16:4
+ *                         press = note on (whole chord), release = note off
+ *   GPIO0 / GPIO14    :  T-Display buttons: move selection up / down
+ *                         (EDIT: value +10 / -10, notes +/-1 octave)
+ *   q / 1             :  move selection left / right   (EDIT: value -1 / +1)
+ *   Fn                :  toggle NAVIGATE / EDIT  (leaving EDIT saves the slot)
+ *   h                 :  switch view (TABLE <-> INFO)
+ *   w / 2             :  previous / next preset slot (1-32)
+ *   a                 :  show notes as names (C4) or numbers (60)
+ *   Sym               :  panic - all notes off on all channels
+ */
+#pragma once
+#include <stdbool.h>
+#include <stdint.h>
+#include "cardkb.h"
+#include "presets.h"
+#include "ble_midi.h"
+
+/* Key IDs for the T-Display's own buttons (above the CardKB2 range) */
+#define APP_KEY_GPIO0       100     /* board button GPIO0:  edit mode on/off (hold 5 s = sleep) */
+#define APP_KEY_GPIO14      101     /* board button GPIO14: panic (all notes off) */
+#define APP_KEY_GPIO14_HOLD 102     /* GPIO14 held for SAVE_HOLD_MS: write edits to flash */
+#define SAVE_HOLD_MS        5000
+
+/* Bluetooth pop-up: CONNECTING stays up while connecting; CONNECTED and
+ * DISCONNECTED disappear by themselves after a couple of seconds */
+/* How the note columns are shown (key a cycles through them) */
+typedef enum { NOTE_FMT_NUMBER, NOTE_FMT_SHARP, NOTE_FMT_FLAT, NOTE_FMT_COUNT } note_fmt_t;
+
+/* Pop-up messages (Bluetooth status, saving) */
+typedef enum { BLE_MSG_NONE, BLE_MSG_CONNECTING, BLE_MSG_CONNECTED, BLE_MSG_DISCONNECTED,
+               MSG_SAVED, MSG_SAVE_FAILED, MSG_NOTHING_TO_SAVE, MSG_DISCARDED } ble_msg_t;
+#define BLE_MSG_SHOW_MS 2000
+
+/* TABLE: all 7 columns per button (notes 1-4, patch, channel, volume) */
+typedef enum { VIEW_TABLE, VIEW_INFO, VIEW_COUNT } view_t;
+
+typedef struct {
+    int slot;                    /* 0-31 */
+    preset_t preset;             /* working copy of the current slot */
+    bool dirty;                  /* unsaved edits */
+    view_t view;
+    int sel_row;                 /* selected button 0-15 */
+    int sel_col[VIEW_COUNT];     /* selected column, per view */
+    bool edit;                   /* EDIT (true) or NAVIGATE (false) mode */
+    note_fmt_t note_fmt;         /* note columns: numbers, sharp names or flat names */
+    uint16_t held;               /* bit per play button currently held */
+    bool midi_connected;         /* host listening: MIDI is being sent */
+    ble_midi_state_t ble;        /* waiting / connecting / connected */
+    ble_msg_t ble_msg;           /* Bluetooth pop-up message being shown */
+} app_state_t;
+
+void app_start(void);
+/* Key callback (CardKB2 keys and the board buttons) */
+void app_on_key(uint8_t key_id, cardkb_event_t event);
+/* Read-only view of the state for drawing (call with ui_lock held) */
+const app_state_t *app_state(void);
+/* Number of editable columns in a view, and the preset parameter behind a column */
+int app_view_cols(view_t view);
+int app_col_param(view_t view, int col);
