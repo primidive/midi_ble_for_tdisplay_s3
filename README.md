@@ -1,10 +1,11 @@
 # BLE MIDI controller for the LilyGO T-Display S3
 
-A battery-powered Bluetooth LE MIDI controller built from a
+A battery-powered Bluetooth LE (or USB) MIDI controller built from a
 [LilyGO T-Display S3](https://github.com/Xinyuan-LilyGO/T-Display-S3) and an
 M5Stack CardKB2 keyboard. 16 keys each play a chord of up to 4 notes, with
 their own MIDI channel, patch and velocity, arranged in 32 preset slots (one
-per song). Presets are plain text files on the board that you can edit on the
+per song). A built-in 16-step sequencer can play each button's chord or a
+drum sound. Presets are plain text files on the board that you can edit on the
 device or in a web browser.
 
 <!-- Add a photo of the controller here: ![Controller](docs/photo.jpg) -->
@@ -13,9 +14,14 @@ device or in a web browser.
 
 - **Bluetooth LE MIDI** – works with any BLE MIDI host (e.g. macOS, iOS/iPadOS);
   pairing is remembered across restarts and updates
+- **USB MIDI** (optional, chosen at start-up) – a class-compliant USB MIDI
+  device, no drivers needed
 - **16 chord buttons**: up to 4 notes, MIDI channel, patch (program + bank) and
   velocity for each button
 - **32 preset slots** with song titles, stored as text files on the board
+- **16-step sequencer** per slot: steps that play on chosen repeats of a
+  4-bar loop, auto-play or hold-to-play per button, gate length, drum notes on
+  channel 10, sequencer velocity and a tempo for each song
 - **Edit on the device** (values change in RAM; save to flash when you're happy)
   or **in a browser** at `http://tdisplay-s3.local/presets`
 - **Wi-Fi firmware updates** (OTA) with automatic rollback if an update fails
@@ -89,6 +95,7 @@ Requires [ESP-IDF](https://docs.espressif.com/projects/esp-idf/) **v6.1** (targe
 | **GPIO14** hold 5 s | **Save the slot's edits to flash** | |
 | **H** | Switch between the table and the INFO screen | |
 | **A** | Note display: sharps (C#4) → flats (Db4) → numbers (61) | |
+| **Aa** (caps) | **Sequencer play / stop** (from any screen) | |
 
 Play keys for buttons 1–16:
 
@@ -103,6 +110,78 @@ A `*` after the slot number means there are unsaved edits. Editing a patch also
 changes every button with the same channel and patch, since a MIDI channel
 plays one patch at a time.
 
+In navigate mode, moving **right of VEL** or **left of N1** opens the
+sequencer screen (see below); moving past its other end brings you back.
+
+## Sequencer
+
+Each slot has a 16-step sequencer: one bar of 16th notes per button. The
+sequencer screen shows the 16 steps (grouped by beat, labelled 1–4) followed
+by four setting columns:
+
+```
+ #  1    2    3    4    M  G%  DR VEL
+ 1  +--- +--- +--- +---  A  25  36 100
+ 2  --+- --+- --+- --+-  A  25   B 100
+ 3  8--- A--- +--- F---  H  50   B  80
+```
+
+| Column | Meaning | Edit (Fn / Sym) |
+|---|---|---|
+| Steps 1–16 | `+` play every time, `-` never, or a hex digit `0`–`F` (see below) | `-` → `+` → `F` → `E` … → `0`, and back |
+| **M** | `A` plays by itself while the sequencer runs; `H` plays only while the button is held | A / H |
+| **G%** | Gate: how much of each step the notes sound, 5–95 % | ±5 |
+| **DR** | `B` = the button's chord, or a drum note 27–87 sent on channel 10 | B → 27 … 87, and back |
+| **VEL** | Velocity of the sequencer's notes, 0–127 (separate from the button's VEL) | ±5 |
+
+**Repeats (hex steps).** The 16 steps play 4 times in a loop, and the header
+shows which time it is (`120BPM 2/4`). A hex digit chooses which of the 4
+times the step plays, one bit per time: 8 = 1st, 4 = 2nd, 2 = 3rd, 1 = 4th.
+
+| Step | Plays on |
+|---|---|
+| `+` or `F` | every time (1, 2, 3, 4) |
+| `A` | 1st and 3rd |
+| `5` | 2nd and 4th |
+| `8` | 1st only |
+| `1` | 4th only |
+| `-` or `0` | never |
+
+**Keys on the sequencer screen:**
+
+| Key | Navigate mode | Edit mode |
+|---|---|---|
+| **Fn / Sym** | Move up / down | Change the value (table above) |
+| **W / 2** | Move left / right (past either end: back to the table) | Same (no value change) |
+| **Q / 1** | Tempo −1 / +1 BPM (hold to repeat, 30–300) | Same |
+| **GPIO0** | Enter / leave edit mode | |
+| **Aa** (caps) | Play / stop | |
+
+- While the sequencer runs, a green ▶ shows in the header on every screen,
+  and the current beat is highlighted on the sequencer screen.
+- It keeps running when you go back to the table, and switching slots changes
+  the pattern and tempo straight away.
+- On the sequencer screen, an `H` button with steps is silent unless the
+  sequencer is running. On the table screen every button always plays its chord.
+- **GPIO14** (panic) stops the sequencer and silences all notes.
+- Steps, settings and tempo are part of the slot: save them with **GPIO14
+  hold 5 s** like any other edit.
+
+## USB MIDI
+
+Normally the USB port is used for flashing and logs. To use it as a **USB MIDI
+device** instead, **hold GPIO14 while the board starts** (power on, or press
+RST while holding GPIO14). A "USB MIDI on" message confirms it.
+
+- MIDI goes over **USB while a computer or other USB host is connected**, and
+  over Bluetooth otherwise.
+- The header's square shows **U** (green background when a USB host is
+  connected), and the INFO screen shows a *USB MIDI* line.
+- The board appears under its Bluetooth MIDI name (e.g. in Audio MIDI Setup on
+  macOS).
+- **It lasts until the next restart.** A normal start-up brings back USB
+  flashing and logs; Wi-Fi updates (`./ota.sh`) work in either mode.
+
 ## Presets
 
 Each slot is a text file (`slot01.txt` … `slot32.txt`) on a FAT partition in
@@ -110,9 +189,10 @@ the board's flash:
 
 ```
 TITLE: My Song
-#      N1   N2   N3   N4  PAT   CH  VEL
-B1     60   64   67   20   18    1  100
-B2     62   65   69   20   18    1  100
+BPM: 96
+#      N1   N2   N3   N4  PAT   CH  VEL  SEQ               M   G%  DR  SVEL
+B1     60   64   67   20   18    1  100  +---+---+---+---  A   25   B   100
+B2     36   20   20   20    1   10  110  +---8---+---A---  A   25  36    90
 ...
 B16    48   20   20   20   33    2   90
 ```
@@ -124,9 +204,18 @@ B16    48   20   20   20   33    2   90
 | PAT | Patch 1–128 (129+ = extra patches from the table in `main/midi_init.h`); 0 = none |
 | CH | MIDI channel 1–16 |
 | VEL | Note velocity 0–127; 0 = silent |
+| `BPM` | Sequencer tempo for this song, 30–300 (default 120) |
+| SEQ | 16 steps of `+`, `-` or `0`–`F` (see [Sequencer](#sequencer)) |
+| M | `A` (auto, default) or `H` (hold) |
+| G% | Gate 5–95 in steps of 5 (default 25) |
+| DR | `B` (button's chord, default) or a drum note 27–87 on channel 10 |
+| SVEL | Sequencer velocity 0–127 (default 100) |
 
-Lines starting with `#` are comments. The files are created on first start-up
-from the defaults in `main/midi_init.h`.
+The sequencer columns are optional: a row can stop after VEL, or after any of
+SEQ, M, G% or DR, and the rest take their defaults. Lines starting with `#`
+are comments. The files are created on first start-up from the defaults in
+`main/midi_init.h` (button tables, `songTitles`, `slotBPM` and `seqStore`
+tables for slots that use the sequencer).
 
 **Editing in a browser:** open `http://tdisplay-s3.local/presets`, choose a
 slot, edit the text and press *Save to device* (requires the OTA password if one
@@ -143,15 +232,16 @@ curl -X PUT -H "X-OTA-Password: <password>" --data-binary @slot05.txt \
 
 | File | Purpose |
 |---|---|
-| `main/app.c` | Key handling, editing and MIDI output |
+| `main/app.c` | Key handling, editing, sequencer and MIDI output |
 | `main/ble_midi.c` | Bluetooth LE MIDI service (NimBLE) |
+| `main/usb_midi.c` | USB MIDI device (TinyUSB), when chosen at start-up |
 | `main/cardkb.c` | CardKB2 UART driver |
 | `main/presets.c` | Slot files: reading, writing and checking |
 | `main/ui.c`, `main/display.c` | Screen drawing |
 | `main/web_presets.c`, `main/ota_server.c` | Preset editor and firmware update web pages |
 | `main/battery.c` | Battery level and charging estimate |
 | `main/wifi.c` | Wi-Fi and `tdisplay-s3.local` name |
-| `main/midi_init.h` | Default presets and the extra patch table |
+| `main/midi_init.h` | Default presets (including sequencer data) and the extra patch table |
 | `main/user_config.h` | User settings |
 | `partitions.csv` | Flash layout: two 4 MB firmware slots + 1 MB preset storage |
 
