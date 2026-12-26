@@ -4,6 +4,7 @@
 //   PAT    patch (1-128 = program 1-128; 129 and up = entry in patch_array below)
 //   CH     MIDI channel (1-16)
 //   VEL    note velocity (0-127, 0 = silent)
+// Sequencer settings (tempo and the seqStore tables) follow the slot tables.
 
 // Song titles for slots 1-32 (shown at the top of the screen, up to 31 characters)
 const static char *const songTitles[32] = {
@@ -17,7 +18,7 @@ const static char *const songTitles[32] = {
     "Jump",            "Runaway",         "Runaway",         "Runaway",
 };
 
-// Data Slot1
+// Data Slot 1: 4 songs
 const static uint8_t dataStore1[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  60,  20,  20,  20,  18,   1,  63 },
@@ -38,7 +39,7 @@ const static uint8_t dataStore1[numButtons][numCols] = {
 /* B16 */ {  72,  20,  20,  20,  82,   3,  63 },
 };
 
-// Data Slot 2
+// Data Slot 2: After Dark
 const static uint8_t dataStore2[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  27,  20,  20,  20,  95,   1, 110 },
@@ -59,7 +60,7 @@ const static uint8_t dataStore2[numButtons][numCols] = {
 /* B16 */ {  45,  20,  20,  20, 127,   4,  40 },
 };
 
-// Data Slot 3
+// Data Slot 3: Longview SLTS
 const static uint8_t dataStore3[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  29,  20,  20,  20,  34,   3, 110 },
@@ -80,7 +81,7 @@ const static uint8_t dataStore3[numButtons][numCols] = {
 /* B16 */ {  52,  20,  20,  20,  34,   3, 110 },
 };
 
-// Data Slot 4
+// Data Slot 4: Wonderwall
 const static uint8_t dataStore4[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  38,  20,  20,  20,  43,   4, 101 },
@@ -101,7 +102,7 @@ const static uint8_t dataStore4[numButtons][numCols] = {
 /* B16 */ {  81,  20,  20,  20,   2,   5, 101 },
 };
 
-// Data Slot 5
+// Data Slot 5: Afterglow
 const static uint8_t dataStore5[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  60,  53,  65,  20,  51,   9,  95 },
@@ -122,7 +123,7 @@ const static uint8_t dataStore5[numButtons][numCols] = {
 /* B16 */ {  72,  65,  20,  20,  51,   6,  47 },
 };
 
-// Data Slot 6
+// Data Slot 6: Myth 1
 const static uint8_t dataStore6[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  70,  20,  20,  20,   1,  10,  63 },
@@ -143,7 +144,7 @@ const static uint8_t dataStore6[numButtons][numCols] = {
 /* B16 */ {  75,  20,  20,  20,  92,   6,  90 },
 };
 
-// Data Slot 7
+// Data Slot 7: Myth 2
 const static uint8_t dataStore7[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  60,  20,  20,  20,  92,   7, 101 },
@@ -164,7 +165,7 @@ const static uint8_t dataStore7[numButtons][numCols] = {
 /* B16 */ {  75,  20,  20,  20,  92,   7, 101 },
 };
 
-// Data Slot 8
+// Data Slot 8: Goonies/Elise
 const static uint8_t dataStore8[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  61,  20,  20,  20,  13,   8, 101 },
@@ -185,7 +186,7 @@ const static uint8_t dataStore8[numButtons][numCols] = {
 /* B16 */ {  85,  20,  20,  20,  21,  11, 101 },
 };
 
-// Data Slot 9
+// Data Slot 9: Plain Song
 const static uint8_t dataStore9[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  67,  20,  20,  20,  49,   5,  63 },
@@ -206,7 +207,7 @@ const static uint8_t dataStore9[numButtons][numCols] = {
 /* B16 */ {  45,  20,  20,  20,  84,   6, 105 },
 };
 
-// Data Slot10
+// Data Slot 10: Percussion
 const static uint8_t dataStore10[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  35,  20,  20,  20,   1,  10, 110 },
@@ -227,7 +228,7 @@ const static uint8_t dataStore10[numButtons][numCols] = {
 /* B16 */ {  82,  20,  20,  20,  56,  16,  63 },
 };
 
-// Data Slot11
+// Data Slot 11: Africa
 const static uint8_t dataStore11[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  59,  56,  52,  20,  55,  12,  95 },
@@ -248,7 +249,7 @@ const static uint8_t dataStore11[numButtons][numCols] = {
 /* B16 */ {  78,  73,  20,  20, 109,  11,  95 },
 };
 
-// Data Slot12
+// Data Slot 12: Top Gun
 const static uint8_t dataStore12[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  60,  20,  20,  20,  31,  12, 101 },
@@ -269,7 +270,7 @@ const static uint8_t dataStore12[numButtons][numCols] = {
 /* B16 */ {  36,  20,  20,  20,  16,  13, 109 },
 };
 
-// Data Slot13
+// Data Slot 13: Careless
 const static uint8_t dataStore13[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  57,  20,  20,  20,  66,  13, 109 },
@@ -290,7 +291,7 @@ const static uint8_t dataStore13[numButtons][numCols] = {
 /* B16 */ {  72,  20,  20,  20,  66,  13,  63 },
 };
 
-// Data Slot14
+// Data Slot 14: Starlight
 const static uint8_t dataStore14[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  35,  20,  20,  20,  91,  15, 101 },
@@ -311,7 +312,7 @@ const static uint8_t dataStore14[numButtons][numCols] = {
 /* B16 */ {  76,  20,  20,  20,   3,  14,  95 },
 };
 
-// Data Slot15
+// Data Slot 15: Starlight Drm
 const static uint8_t dataStore15[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  35,  20,  20,  20,   1,  10,  84 },
@@ -332,7 +333,7 @@ const static uint8_t dataStore15[numButtons][numCols] = {
 /* B16 */ {  40,  41,  20,  44,   1,  10,  84 },
 };
 
-// Data Slot16
+// Data Slot 16: All I Need
 const static uint8_t dataStore16[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  24,  20,  20,  20,  88,  16,  94 },
@@ -353,7 +354,7 @@ const static uint8_t dataStore16[numButtons][numCols] = {
 /* B16 */ {  88,  20,  20,  20,   9,  13, 112 },
 };
 
-// Data Slot17
+// Data Slot 17: Last Xmas 1
 const static uint8_t dataStore17[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  66,  69,  20,  20,  55,   1, 104 },
@@ -374,7 +375,7 @@ const static uint8_t dataStore17[numButtons][numCols] = {
 /* B16 */ {  45,  20,  20,  20,  34,   3,  94 },
 };
 
-// Data Slot18
+// Data Slot 18: Last Xmas 2
 const static uint8_t dataStore18[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  57,  69,  20,  20,   9,   2, 104 },
@@ -395,7 +396,7 @@ const static uint8_t dataStore18[numButtons][numCols] = {
 /* B16 */ {  83,  95,  20,  20,   9,   2, 104 },
 };
 
-// Data Slot19
+// Data Slot 19: Last Xmas 3
 const static uint8_t dataStore19[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  35,  20,  20,  20,   1,  10, 104 },
@@ -416,7 +417,7 @@ const static uint8_t dataStore19[numButtons][numCols] = {
 /* B16 */ {  88,  20,  20,  20,   1,  10,  94 },
 };
 
-// Data Slot20
+// Data Slot 20: The Distance
 const static uint8_t dataStore20[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  86,  20,  20,  20,  82,   1, 104 },
@@ -437,7 +438,7 @@ const static uint8_t dataStore20[numButtons][numCols] = {
 /* B16 */ {  71,  20,  20,  20,  58,   2,  94 },
 };
 
-// Data Slot21
+// Data Slot 21: MIDI Ch5
 const static uint8_t dataStore21[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  60,  20,  20,  20,   1,   5, 100 },
@@ -458,7 +459,7 @@ const static uint8_t dataStore21[numButtons][numCols] = {
 /* B16 */ {  86,  20,  20,  20,   1,   5, 100 },
 };
 
-// Data Slot22
+// Data Slot 22: MIDI Ch6
 const static uint8_t dataStore22[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  60,  20,  20,  20,   1,   6, 100 },
@@ -479,7 +480,7 @@ const static uint8_t dataStore22[numButtons][numCols] = {
 /* B16 */ {  86,  20,  20,  20,   1,   6, 100 },
 };
 
-// Data Slot23
+// Data Slot 23: MIDI Ch7
 const static uint8_t dataStore23[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  60,  20,  20,  20,   1,   7, 100 },
@@ -500,7 +501,7 @@ const static uint8_t dataStore23[numButtons][numCols] = {
 /* B16 */ {  86,  20,  20,  20,   1,   7, 100 },
 };
 
-// Data Slot24
+// Data Slot 24: MIDI Ch8
 const static uint8_t dataStore24[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  60,  20,  20,  20,   1,   8, 100 },
@@ -521,7 +522,7 @@ const static uint8_t dataStore24[numButtons][numCols] = {
 /* B16 */ {  86,  20,  20,  20,   1,   8, 100 },
 };
 
-// Data Slot25
+// Data Slot 25: Disarm 1
 const static uint8_t dataStore25[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  40,  20,  20,  20,  43,   1, 104 },
@@ -542,7 +543,7 @@ const static uint8_t dataStore25[numButtons][numCols] = {
 /* B16 */ {  43,  20,  20,  20,  48,   3,  94 },
 };
 
-// Data Slot26
+// Data Slot 26: Disarm 2
 const static uint8_t dataStore26[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  60,  20,  20,  20,  41,   4, 104 },
@@ -563,7 +564,7 @@ const static uint8_t dataStore26[numButtons][numCols] = {
 /* B16 */ {  86,  20,  20,  20,  41,   4, 104 },
 };
 
-// Data Slot27
+// Data Slot 27: Disarm 3
 const static uint8_t dataStore27[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  67,  20,  20,  20,  41,   4, 104 },
@@ -584,28 +585,28 @@ const static uint8_t dataStore27[numButtons][numCols] = {
 /* B16 */ {  93,  20,  20,  20,  41,   4, 104 },
 };
 
-// Data Slot28
+// Data Slot 28: Disarm 4
 const static uint8_t dataStore28[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
-/* B1  */ {  62,  20,  20,  20,  42,   5, 104 },
-/* B2  */ {  64,  20,  20,  20,  42,   5, 104 },
-/* B3  */ {  66,  20,  20,  20,  42,   5, 104 },
-/* B4  */ {  67,  20,  20,  20,  42,   5, 104 },
-/* B5  */ {  69,  20,  20,  20,  42,   5, 104 },
-/* B6  */ {  71,  20,  20,  20,  42,   5, 104 },
-/* B7  */ {  72,  20,  20,  20,  42,   5, 104 },
-/* B8  */ {  74,  20,  20,  20,  42,   5, 104 },
-/* B9  */ {  76,  20,  20,  20,  42,   5, 104 },
-/* B10 */ {  78,  20,  20,  20,  42,   5, 104 },
-/* B11 */ {  79,  20,  20,  20,  42,   5, 104 },
-/* B12 */ {  81,  20,  20,  20,  42,   5, 104 },
-/* B13 */ {  83,  20,  20,  20,  42,   5, 104 },
-/* B14 */ {  84,  20,  20,  20,  42,   5, 104 },
-/* B15 */ {  86,  20,  20,  20,  42,   5, 104 },
-/* B16 */ {  88,  20,  20,  20,  42,   5, 104 },
+/* B1  */ {  42,  20,  20,  20,  82,   5, 104 },
+/* B2  */ {  47,  20,  20,  20,  82,   5, 104 },
+/* B3  */ {  49,  20,  20,  20,  82,   5, 104 },
+/* B4  */ {  67,  20,  20,  20,  82,   5, 104 },
+/* B5  */ {  69,  20,  20,  20,  82,   5, 104 },
+/* B6  */ {  71,  20,  20,  20,  82,   5, 104 },
+/* B7  */ {  72,  20,  20,  20,  82,   5, 104 },
+/* B8  */ {  74,  20,  20,  20,  82,   5, 104 },
+/* B9  */ {  76,  20,  20,  20,  82,   5, 104 },
+/* B10 */ {  78,  20,  20,  20,  82,   5, 104 },
+/* B11 */ {  79,  20,  20,  20,  82,   5, 104 },
+/* B12 */ {  81,  20,  20,  20,  82,   5, 104 },
+/* B13 */ {  83,  20,  20,  20,  82,   5, 104 },
+/* B14 */ {  84,  20,  20,  20,  82,   5, 104 },
+/* B15 */ {  86,  20,  20,  20,  82,   5, 104 },
+/* B16 */ {  88,  20,  20,  20,  82,   5, 104 },
 };
 
-// Data Slot29
+// Data Slot 29: Jump
 const static uint8_t dataStore29[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  29,  41,  20,  20,  81,   1, 114 },
@@ -626,11 +627,11 @@ const static uint8_t dataStore29[numButtons][numCols] = {
 /* B16 */ {  77,  81,  84,  20,  84,   2, 104 },
 };
 
-// Data Slot30
+// Data Slot 30: Runaway
 const static uint8_t dataStore30[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  35,  20,  20,  20,   1,  10, 104 },
-/* B2  */ {  25,  20,  20,  20,   1,  10, 104 },
+/* B2  */ {  28,  20,  20,  20,   1,  10, 127 },
 /* B3  */ {  37,  20,  20,  20,   1,  10, 104 },
 /* B4  */ {  44,  20,  20,  20,   1,  10, 104 },
 /* B5  */ {  21,  20,  20,  20,  91,  16, 104 },
@@ -647,7 +648,7 @@ const static uint8_t dataStore30[numButtons][numCols] = {
 /* B16 */ {  88,  20,  20,  20,   3,  15,  94 },
 };
 
-// Data Slot31
+// Data Slot 31: Runaway
 const static uint8_t dataStore31[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  35,  20,  20,  20,   1,  10, 104 },
@@ -668,17 +669,17 @@ const static uint8_t dataStore31[numButtons][numCols] = {
 /* B16 */ {  88,  20,  20,  20,   3,  15,  94 },
 };
 
-// Data Slot32
+// Data Slot 32: Runaway
 const static uint8_t dataStore32[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
-/* B1  */ {  35,  20,  20,  20,   1,  10, 104 },
-/* B2  */ {  25,  20,  20,  20,   1,  10, 104 },
-/* B3  */ {  37,  20,  20,  20,   1,  10, 104 },
-/* B4  */ {  44,  20,  20,  20,   1,  10, 104 },
-/* B5  */ {  21,  20,  20,  20,  91,  16, 104 },
-/* B6  */ {  25,  20,  20,  20,  91,  16, 104 },
-/* B7  */ {  27,  20,  20,  20,  91,  16, 104 },
-/* B8  */ {  28,  20,  20,  20,  91,  16, 104 },
+/* B1  */ {  21,  20,  20,  20,  91,  16, 104 },
+/* B2  */ {  25,  20,  20,  20,  91,  16, 104 },
+/* B3  */ {  27,  20,  20,  20,  91,  16, 104 },
+/* B4  */ {  28,  20,  20,  20,  91,  16, 104 },
+/* B5  */ {  35,  20,  20,  20,   1,  10, 104 },
+/* B6  */ {  25,  20,  20,  20,   1,  10, 104 },
+/* B7  */ {  37,  20,  20,  20,   1,  10, 104 },
+/* B8  */ {  44,  20,  20,  20,   1,  10, 104 },
 /* B9  */ {  80,  20,  20,  20,   3,  15,  94 },
 /* B10 */ {  73,  20,  20,  20,   3,  15,  94 },
 /* B11 */ {  75,  20,  20,  20,   3,  15,  94 },
@@ -687,6 +688,73 @@ const static uint8_t dataStore32[numButtons][numCols] = {
 /* B14 */ {  85,  20,  20,  20,   3,  15,  94 },
 /* B15 */ {  87,  20,  20,  20,   3,  15,  94 },
 /* B16 */ {  88,  20,  20,  20,   3,  15,  94 },
+};
+
+// Sequencer tempo for slots 1-32 (30-300 BPM)
+const static uint16_t slotBPM[32] = {
+    120, 120, 120, 120, 120, 120, 120, 120,
+    120, 120, 120, 120, 120, 120, 120, 120,
+    120, 120, 120, 120, 120, 120, 120, 120,
+    120, 120, 120, 120, 120, 120, 120,  84,
+};
+
+// Sequencer settings for the slots that use the sequencer; the other slots
+// start with every step off, mode A, gate 25 %, DR B and velocity 100.
+// One row per button:
+//   SEQ   16 steps: + = every repeat, - = never, or a hex digit 0-F for which
+//         of the 4 repeats it plays in (8 = 1st, 4 = 2nd, 2 = 3rd, 1 = 4th)
+//   M     'A' plays by itself, 'H' plays only while the button is held
+//   G%    how much of each step the notes sound (5-95, steps of 5)
+//   DR    0 = the button's notes (B), or a drum note 27-87 on channel 10
+//   SVEL  velocity of the sequencer's notes (0-127)
+typedef struct { const char *steps; char mode; uint8_t gate, drum, vel; } seq_init_t;
+
+// Seq Slot 28: Disarm 4
+const static seq_init_t seqStore28[numButtons] = {
+//            SEQ                  M   G%   DR  SVEL
+/* B1  */ { "AA++++++++++++++", 'A',  50,   0, 100 },
+/* B2  */ { "++++++++++++++++", 'H',  50,   0, 100 },
+/* B3  */ { "++++++++++++++++", 'H',  50,   0, 100 },
+/* B4  */ { "----------------", 'H',  50,   0, 100 },
+/* B5  */ { "----------------", 'H',  50,   0, 100 },
+/* B6  */ { "----------------", 'H',  50,   0, 100 },
+/* B7  */ { "----------------", 'H',  50,   0, 100 },
+/* B8  */ { "----------------", 'H',  50,   0, 100 },
+/* B9  */ { "----------------", 'H',  50,   0, 100 },
+/* B10 */ { "----------------", 'H',  50,   0, 100 },
+/* B11 */ { "----------------", 'H',  50,   0, 100 },
+/* B12 */ { "----------------", 'H',  50,   0, 100 },
+/* B13 */ { "----------------", 'H',  50,   0, 100 },
+/* B14 */ { "----------------", 'H',  50,   0, 100 },
+/* B15 */ { "----------------", 'H',  50,   0, 100 },
+/* B16 */ { "----------------", 'H',  50,   0, 100 },
+};
+
+// Seq Slot 32: Runaway
+const static seq_init_t seqStore32[numButtons] = {
+//            SEQ                  M   G%   DR  SVEL
+/* B1  */ { "----------------", 'A',  25,   0, 100 },
+/* B2  */ { "----------------", 'A',  25,   0, 100 },
+/* B3  */ { "----------------", 'A',  25,   0, 100 },
+/* B4  */ { "----------------", 'A',  25,   0, 100 },
+/* B5  */ { "+-5A------+----A", 'A',  25,   0, 100 },
+/* B6  */ { "-----+----------", 'A',  25,   0, 100 },
+/* B7  */ { "----+-------+---", 'A',  25,   0, 100 },
+/* B8  */ { "+-+-+-+-+-+-+-+-", 'A',  25,   0, 100 },
+/* B9  */ { "----------------", 'A',  25,   0, 100 },
+/* B10 */ { "----------------", 'A',  25,   0, 100 },
+/* B11 */ { "----------------", 'A',  25,   0, 100 },
+/* B12 */ { "----------------", 'A',  25,   0, 100 },
+/* B13 */ { "----------------", 'A',  25,   0, 100 },
+/* B14 */ { "----------------", 'A',  25,   0, 100 },
+/* B15 */ { "----------------", 'A',  25,   0, 100 },
+/* B16 */ { "----------------", 'A',  25,   0, 100 },
+};
+
+// Sequencer table for each slot (NULL = defaults)
+const static seq_init_t *const seqStores[32] = {
+    [28 - 1] = seqStore28,
+    [32 - 1] = seqStore32,
 };
 
 // Look-up table for extra patches		

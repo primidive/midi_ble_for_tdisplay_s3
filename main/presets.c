@@ -49,11 +49,23 @@ static void default_title(int slot, preset_t *out)
     snprintf(out->title, sizeof(out->title), "%s", songTitles[slot]);   /* from midi_init.h */
 }
 
+/* A step character (+ - 0-9 A-F) as a step value; anything else is off */
+static uint8_t seq_step_from_char(char c)
+{
+    if (c == '+') {
+        return SEQ_ON;
+    }
+    if (isxdigit((unsigned char)c)) {
+        return SEQ_HEX | (isdigit((unsigned char)c) ? c - '0' : toupper((unsigned char)c) - 'A' + 10);
+    }
+    return SEQ_OFF;
+}
+
 static void factory_preset(int slot, preset_t *out)
 {
     memset(out, 0, sizeof(*out));
     default_title(slot, out);
-    out->bpm = BPM_DEFAULT;
+    out->bpm = (slotBPM[slot] >= BPM_MIN && slotBPM[slot] <= BPM_MAX) ? slotBPM[slot] : BPM_DEFAULT;
     out->seq_auto = SEQ_AUTO_DEFAULT;
     memset(out->seq_vel, SEQ_VEL_DEFAULT, sizeof(out->seq_vel));
     memset(out->seq_gate, SEQ_GATE_DEFAULT, sizeof(out->seq_gate));
@@ -61,6 +73,20 @@ static void factory_preset(int slot, preset_t *out)
         for (int c = 0; c < NUM_COLS; c++) {
             out->v[c][b] = (*s_factory[slot])[b][c];
         }
+    }
+    const seq_init_t *seq = seqStores[slot];        /* sequencer settings, if any */
+    for (int b = 0; seq && b < NUM_BUTTONS; b++) {
+        const char *st = seq[b].steps;
+        for (int i = 0; st && i < NUM_STEPS && st[i]; i++) {
+            out->seq[b][i] = seq_step_from_char(st[i]);
+        }
+        if (seq[b].mode == 'H' || seq[b].mode == 'h') {
+            out->seq_auto &= ~(1u << b);
+        }
+        int g = seq[b].gate;
+        out->seq_gate[b] = g < SEQ_GATE_MIN ? SEQ_GATE_MIN : g > SEQ_GATE_MAX ? SEQ_GATE_MAX : g;
+        out->seq_drum[b] = (seq[b].drum >= SEQ_DRUM_MIN && seq[b].drum <= SEQ_DRUM_MAX) ? seq[b].drum : 0;
+        out->seq_vel[b] = seq[b].vel > 127 ? 127 : seq[b].vel;
     }
 }
 
@@ -227,13 +253,8 @@ bool presets_parse(const char *text, preset_t *out, char *err, size_t errlen)
                 return false;
             }
             for (int i = 0; i < NUM_STEPS; i++, s++) {
-                if (*s == '+') {
-                    out->seq[b][i] = SEQ_ON;
-                } else if (*s == '-') {
-                    out->seq[b][i] = SEQ_OFF;
-                } else if (isxdigit((unsigned char)*s)) {
-                    int h = isdigit((unsigned char)*s) ? *s - '0' : (toupper((unsigned char)*s) - 'A' + 10);
-                    out->seq[b][i] = SEQ_HEX | h;
+                if (*s == '+' || *s == '-' || isxdigit((unsigned char)*s)) {
+                    out->seq[b][i] = seq_step_from_char(*s);
                 } else {
                     snprintf(err, errlen, "line %d (B%d): SEQ must be 16 of + - or 0-F", line_no, b + 1);
                     return false;
