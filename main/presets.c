@@ -77,8 +77,9 @@ static void factory_preset(int slot, preset_t *out)
     const seq_init_t *seq = seqStores[slot];        /* sequencer settings, if any */
     for (int b = 0; seq && b < NUM_BUTTONS; b++) {
         const char *st = seq[b].steps;
-        for (int i = 0; st && i < NUM_STEPS && st[i]; i++) {
-            out->seq[b][i] = seq_step_from_char(st[i]);
+        int len = st ? (int)strnlen(st, NUM_STEPS) : 0;
+        for (int i = 0; len && i < NUM_STEPS; i++) {
+            out->seq[b][i] = seq_step_from_char(st[i % len]);   /* shorter: repeated */
         }
         if (seq[b].mode == 'H' || seq[b].mode == 'h') {
             out->seq_auto &= ~(1u << b);
@@ -106,7 +107,7 @@ size_t presets_format(int slot, const preset_t *p, char *buf, size_t len)
         "# N1-N4 = notes 21-108 (20 = no note), PAT = patch 1-128 (129+ = extra patch\n"
         "# table in midi_init.h, 0 = none), CH = MIDI channel 1-16, VEL = note velocity 0-127 (0 = silent)\n"
         "# TITLE = song name shown at the top of the screen (up to 31 characters)\n"
-        "# SEQ = sequencer steps 1-16: + = every time, - = never, or a hex digit 0-F\n"
+        "# SEQ = sequencer steps 1-32: + = every time, - = never, or a hex digit 0-F\n"
         "# for which of 4 repeats it plays in (8 = 1st, 4 = 2nd, 2 = 3rd, 1 = 4th;\n"
         "# e.g. A = 1st and 3rd), M = A (plays by itself)\n"
         "# or H (plays only while the button is held), G%% = how much of each step\n"
@@ -116,7 +117,8 @@ size_t presets_format(int slot, const preset_t *p, char *buf, size_t len)
         "# BPM = sequencer tempo for this song (30-300)\n"
         "TITLE: %s\n"
         "BPM: %d\n"
-        "#      N1   N2   N3   N4  PAT   CH  VEL  SEQ               M   G%%  DR  SVEL\n", slot + 1, p->title, p->bpm);
+        "#      N1   N2   N3   N4  PAT   CH  VEL  %-*s  M   G%%  DR  SVEL\n", slot + 1, p->title, p->bpm,
+        NUM_STEPS, "SEQ");
     for (int b = 0; b < NUM_BUTTONS && n < len; b++) {
         char steps[NUM_STEPS + 1];
         for (int i = 0; i < NUM_STEPS; i++) {
@@ -246,19 +248,23 @@ bool presets_parse(const char *text, preset_t *out, char *err, size_t errlen)
         }
         while (isspace((unsigned char)*s)) s++;
         size_t tok = strcspn(s, " \t#");
-        if (*s == '+' || *s == '-' || (tok == NUM_STEPS && isxdigit((unsigned char)*s))) {
-            /* optional sequencer steps: 16 of + - 0-9 A-F */
-            if (tok != NUM_STEPS) {
-                snprintf(err, errlen, "line %d (B%d): SEQ must be 16 of + - or 0-F", line_no, b + 1);
+        if (*s == '+' || *s == '-' ||
+            ((tok == NUM_STEPS || tok == NUM_STEPS_OLD) && isxdigit((unsigned char)*s))) {
+            /* optional sequencer steps: 32 (or, from older files, 16) of + - 0-9 A-F */
+            if (tok != NUM_STEPS && tok != NUM_STEPS_OLD) {
+                snprintf(err, errlen, "line %d (B%d): SEQ must be 32 of + - or 0-F", line_no, b + 1);
                 return false;
             }
-            for (int i = 0; i < NUM_STEPS; i++, s++) {
+            for (int i = 0; i < (int)tok; i++, s++) {
                 if (*s == '+' || *s == '-' || isxdigit((unsigned char)*s)) {
                     out->seq[b][i] = seq_step_from_char(*s);
                 } else {
-                    snprintf(err, errlen, "line %d (B%d): SEQ must be 16 of + - or 0-F", line_no, b + 1);
+                    snprintf(err, errlen, "line %d (B%d): SEQ must be 32 of + - or 0-F", line_no, b + 1);
                     return false;
                 }
+            }
+            for (int i = (int)tok; i < NUM_STEPS; i++) {
+                out->seq[b][i] = out->seq[b][i % tok];      /* 16 steps: play them twice */
             }
             while (isspace((unsigned char)*s)) s++;
             if (*s == 'A' || *s == 'a' || *s == 'H' || *s == 'h') {   /* optional mode */
@@ -579,4 +585,16 @@ bool presets_patch_lookup(uint8_t patch, uint8_t *program, uint8_t *bank_msb)
         *bank_msb = e[1];
     }
     return true;
+}
+
+int presets_get_setting(const char *key, int def)
+{
+    uint8_t v;
+    return nvs_get_u8(s_nvs, key, &v) == ESP_OK ? v : def;
+}
+
+void presets_set_setting(const char *key, int value)
+{
+    nvs_set_u8(s_nvs, key, (uint8_t)value);
+    nvs_commit(s_nvs);
 }

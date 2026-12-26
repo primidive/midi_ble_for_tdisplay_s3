@@ -8,21 +8,24 @@
  *                        13:x     14:d  15:r  16:4
  *                         press = note on (whole chord), release = note off
  *                         (held while its values are edited: re-struck with the new sound)
- *   Fn / Sym          :  move selection up / down   (EDIT: value +10 / -10, notes +/-1 octave)
- *   w / 2             :  move selection left / right   (EDIT: value -1 / +1)
+ *   Fn / Sym          :  move selection up / down   (EDIT: value +1 / -1)
+ *   w / 2             :  move selection left / right   (EDIT: notes -12 / +12, others -10 / +10)
  *   GPIO0             :  toggle NAVIGATE / EDIT (edits stay in RAM)
  *   GPIO14            :  panic - all notes off on all channels;
  *                         hold 5 s = save the slot's edits to flash
  *   q / 1             :  previous / next preset slot (1-32; not in EDIT; drops unsaved edits)
- *   h                 :  switch view (TABLE <-> INFO)
+ *   Del               :  switch view (TABLE <-> INFO)
  *   a                 :  notes as sharps (C#4) -> flats (Db4) -> numbers (61)
- *   Aa (caps)         :  sequencer play / stop (anywhere)
+ *   Aa (caps)         :  sequencer play / stop (anywhere; follower: join / leave the leader)
+ *   Enter             :  sequencer sync: off -> leader -> follower
  *
- * Sequencer screen (16 steps of 16th notes per button, then M, G%, DR):
- * reached by moving right of VEL or left of N1 (and back the same way).
+ * Sequencer screen: page 1 = 32 steps of 16th notes (2 bars) per button,
+ * page 2 = M, G%, DR, VEL. Reached by moving right of VEL or left of N1;
+ * moving past step 32 goes to page 2, and past either end back to the table.
  *   Fn / Sym          :  move up / down   (EDIT: step - + F E ... 0 / back; mode A / H;
- *                         gate % +5 / -5 (5-95); DR: B -> 27 ... 87 / back; velocity +5 / -5)
- *   w / 2             :  move left / right (past either end: back to the table)
+ *                         gate % +5 / -5 (5-95); DR: B -> 27 ... 87 / back; velocity +1 / -1)
+ *   w / 2             :  move left / right (past either end: back to the table;
+ *                        held: keeps moving along the 32 steps, stopping at 1 / 32)
  *   q / 1             :  BPM -1 / +1 (hold to repeat)
  *   A buttons play their steps by themselves; H buttons only while held (and
  *   then not as a plain chord). The sequencer keeps running outside this mode.
@@ -48,7 +51,10 @@ typedef enum { NOTE_FMT_NUMBER, NOTE_FMT_SHARP, NOTE_FMT_FLAT, NOTE_FMT_COUNT } 
 /* Pop-up messages (Bluetooth status, saving) */
 typedef enum { BLE_MSG_NONE, BLE_MSG_CONNECTING, BLE_MSG_CONNECTED, BLE_MSG_DISCONNECTED,
                MSG_SAVED, MSG_SAVE_FAILED, MSG_NOTHING_TO_SAVE, MSG_DISCARDED,
-               MSG_USB_MIDI } ble_msg_t;
+               MSG_USB_MIDI, MSG_SYNC_OFF, MSG_SYNC_LEADER, MSG_SYNC_FOLLOWER } ble_msg_t;
+
+/* Sequencer sync between boards (S key) */
+typedef enum { SYNC_OFF, SYNC_LEADER, SYNC_FOLLOWER, SYNC_MODE_COUNT } sync_mode_t;
 #define BLE_MSG_SHOW_MS 2000
 
 /* TABLE: all 7 columns per button (notes 1-4, patch, channel, velocity) */
@@ -70,8 +76,13 @@ typedef struct {
     bool seq_mode;               /* sequencer screen shown */
     int seq_col;                 /* sequencer cursor: 0-15 = steps, then mode, gate % */
     bool seq_playing;            /* sequencer running */
-    int seq_beat;                /* beat being played (0-3), -1 when stopped */
-    int seq_pass;                /* which of the 4 repeats of the 16 steps (0-3) */
+    int seq_beat;                /* beat being played (0-7), -1 when stopped */
+    int seq_pass;                /* which of the 4 repeats of the 32 steps (0-3) */
+    sync_mode_t sync_mode;       /* off / leader / follower */
+    bool sync_leader;            /* follower: hearing a leader */
+    bool sync_leader_playing;    /* follower: the leader's sequencer is running */
+    bool sync_joined;            /* follower: plays along when the leader runs (caps) */
+    int sync_bpm;                /* follower: the leader's tempo */
     bool usb_midi;               /* USB port switched to USB MIDI at start-up */
     bool usb_connected;          /* ... and a computer is connected: MIDI goes over USB */
 } app_state_t;
@@ -84,6 +95,9 @@ typedef struct {
 
 /* usb_midi: switch the USB port to USB MIDI (GPIO14 held at start-up) */
 void app_start(bool usb_midi);
+
+/* Start sequencer sync (after Wi-Fi has started) */
+void app_sync_start(void);
 /* Key callback (CardKB2 keys and the board buttons) */
 void app_on_key(uint8_t key_id, cardkb_event_t event);
 /* Read-only view of the state for drawing (call with ui_lock held) */

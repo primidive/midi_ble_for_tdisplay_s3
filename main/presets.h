@@ -36,7 +36,8 @@ enum {
 
 #define PRESET_TITLE_MAX  31       /* song title length (characters) */
 
-#define NUM_STEPS         16        /* sequencer steps per button (16th notes = 1 bar) */
+#define NUM_STEPS         32        /* sequencer steps per button (16th notes = 2 bars) */
+#define NUM_STEPS_OLD     16        /* files from before: 16 steps, repeated to fill 32 */
 
 typedef struct {
     uint8_t v[NUM_PARAMS][NUM_BUTTONS];
@@ -51,7 +52,7 @@ typedef struct {
     uint8_t seq_vel[NUM_BUTTONS];       /* velocity of the sequencer's notes (0-127, 0 = silent) */
 } preset_t;
 
-/* A sequencer step: which of the 4 passes of the 16 steps it plays in.
+/* A sequencer step: which of the 4 passes of the 32 steps it plays in.
  * Bits 0-3 = passes (bit 3 = 1st pass ... bit 0 = 4th pass); bit 4 = shown
  * as a hex digit 0-F rather than '-' (never) / '+' (every pass). */
 #define SEQ_PASSES        4
@@ -92,6 +93,10 @@ bool presets_load(int slot, preset_t *out, char *err, size_t errlen);
 bool presets_save(int slot, const preset_t *p);
 /* Remember / recall the slot selected at power-off */
 int presets_get_last_slot(void);
+
+/* Small settings remembered in flash (e.g. "sync" = sequencer sync mode) */
+int presets_get_setting(const char *key, int def);
+void presets_set_setting(const char *key, int value);
 void presets_set_last_slot(int slot);
 
 /* Sequencer tempo range; each slot stores its own (BPM: line, default 120) */

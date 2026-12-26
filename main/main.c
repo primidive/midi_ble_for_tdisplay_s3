@@ -77,6 +77,7 @@ void app_main(void)
         ui_set_info("not configured");
     } else {
         ota_server_start();
+        app_sync_start();        /* sequencer sync with other boards (ESP-NOW) */
     }
 
     bool connected = wifi_wait_connected(pdMS_TO_TICKS(WIFI_CONFIRM_TIMEOUT_MS));

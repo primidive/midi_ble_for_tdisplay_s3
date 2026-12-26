@@ -165,20 +165,27 @@ static void render_header(const app_state_t *a)
     /* Song title (or INFO) between the Bluetooth square and NAV/EDIT,
      * cut to the space available */
     int tx0 = 76;
+    if (a->sync_mode != SYNC_OFF) {                  /* sync: L = leader, F = follower */
+        const bool f = a->sync_mode == SYNC_FOLLOWER;
+        uint16_t c = !f ? C_TITLE : a->sync_leader ? C_TEXT : C_WARN;   /* F: green = leader heard */
+        display_text_ex(tx0, 1, f ? "F" : "L", TW_NUM, TW_DEN, 2, c);
+        tx0 += TCHAR_W + 2;
+    }
     if (a->seq_playing) {                            /* sequencer running: green play triangle */
-        const int px = 75, cy = 9;
+        const int px = tx0 - 1, cy = 9;
         for (int i = 0; i < 10; i++) {
             int half = 6 - (i * 6) / 10;
             display_fill_rect(px + i, cy - half, 1, 2 * half, C_TEXT);
         }
-        tx0 = 90;
+        tx0 += 14;
     }
     int max_chars = (right - 6 - tx0) / TCHAR_W;
     uint16_t title_c = C_TITLE;
     if (a->view == VIEW_INFO) {
         snprintf(buf, sizeof(buf), "INFO");
     } else if (a->seq_mode) {                        /* sequencer: tempo and repeat 1-4 */
-        snprintf(buf, sizeof(buf), "%dBPM %d/4", a->preset.bpm, a->seq_pass + 1);
+        int bpm = (a->sync_mode == SYNC_FOLLOWER && a->sync_leader) ? a->sync_bpm : a->preset.bpm;
+        snprintf(buf, sizeof(buf), "%dBPM %d/4", bpm, a->seq_pass + 1);
         title_c = a->seq_playing ? C_TEXT : C_TITLE;     /* green while running */
     } else {
         snprintf(buf, sizeof(buf), "%s", a->preset.title);
@@ -189,13 +196,13 @@ static void render_header(const app_state_t *a)
     display_text_ex(tx0, 1, buf, TW_NUM, TW_DEN, 2, title_c);
 }
 
-/* Sequencer view: 16 steps per button ('+' on, '-' off) in 4 groups of 4,
- * then the mode (A = plays by itself, H = only while held). While running,
- * the first column of the beat being played (beat 1-4) lights up. */
+/* Sequencer view, two pages:
+ *   page 1: the 32 steps of each button (8x16 font, 8 px apart, a gap after
+ *           every beat and a wider one between the bars), labelled by beat
+ *   page 2: M (A/H), G% (gate), DR (B or drum note) and VEL in the table font
+ * While it plays, the first column of the beat being played lights up. */
 #define C_BEAT      DISPLAY_RGB(120, 95, 0)
-/* Steps use a narrower 8x16 font (10 px pitch, 3 px between groups of 4)
- * so the setting columns M, G%, DR and VEL fit beside them in the 12x16 font */
-#define STEP_W      10
+#define STEP_W      8
 static bool seq_is_step(int col) { return col < NUM_STEPS; }
 
 static int seq_col_width(int col)                    /* pixels */
@@ -205,41 +212,44 @@ static int seq_col_width(int col)                    /* pixels */
     case SEQ_COL_GATE: return 2 * TCHAR_W;
     case SEQ_COL_DRUM: return 2 * TCHAR_W;
     case SEQ_COL_VEL:  return 3 * TCHAR_W;
-    default:           return 8;                     /* a step */
+    default:           return STEP_W;                /* a step */
     }
 }
 
 static int seq_col_x(int col)
 {
     switch (col) {
-    case SEQ_COL_MODE: return 199;
-    case SEQ_COL_GATE: return 217;
-    case SEQ_COL_DRUM: return 247;
-    case SEQ_COL_VEL:  return 277;
-    default:           return 26 + col * STEP_W + (col / 4) * 3;
+    case SEQ_COL_MODE: return 66;
+    case SEQ_COL_GATE: return 120;
+    case SEQ_COL_DRUM: return 186;
+    case SEQ_COL_VEL:  return 252;
+    default:           return 26 + col * STEP_W + (col / 4) * 4 + (col / 16) * 4;
     }
 }
 
 static void render_seq(const app_state_t *a)
 {
     const int page = a->sel_row / ROWS;
+    const bool steps_page = seq_is_step(a->seq_col);
     char buf[8];
 
-    if (a->seq_playing && a->seq_beat >= 0) {
-        int x = seq_col_x(a->seq_beat * 4);
-        display_fill_rect(x - 1, 18, STEP_W + 1, ROW_Y0 + ROWS * ROW_H - 18, C_BEAT);
-    }
     display_text(BTN_X + 1 + (BTN_CHARS * TCHAR_W - 8) / 2, 20, "#", 1, C_DIM);
-    static const char *const beat_t[4] = {"1", "2", "3", "4"};   /* beats of the bar */
-    for (int i = 0; i < 4; i++) {
-        int tw = (int)strlen(beat_t[i]) * 8;
-        display_text(seq_col_x(i * 4) + (8 - tw) / 2, 20, beat_t[i], 1,
-                     a->seq_playing && a->seq_beat == i ? C_WHITE : C_DIM);
+    if (steps_page) {
+        if (a->seq_playing && a->seq_beat >= 0) {
+            int x = seq_col_x(a->seq_beat * 4);
+            display_fill_rect(x - 1, 18, STEP_W + 2, ROW_Y0 + ROWS * ROW_H - 18, C_BEAT);
+        }
+        for (int i = 0; i < NUM_STEPS / 4; i++) {        /* beats 1-4 of each bar */
+            char t[2] = {(char)('1' + i % 4), 0};
+            display_text(seq_col_x(i * 4), 20, t, 1,
+                         a->seq_playing && a->seq_beat == i ? C_WHITE : C_DIM);
+        }
+    } else {
+        display_text(seq_col_x(SEQ_COL_MODE) + (TCHAR_W - 8) / 2, 20, "M", 1, C_DIM);
+        display_text(seq_col_x(SEQ_COL_GATE) + (2 * TCHAR_W - 16) / 2, 20, "G%", 1, C_DIM);
+        display_text(seq_col_x(SEQ_COL_DRUM) + (2 * TCHAR_W - 16) / 2, 20, "DR", 1, C_DIM);
+        display_text(seq_col_x(SEQ_COL_VEL) + (3 * TCHAR_W - 24) / 2, 20, "VEL", 1, C_DIM);
     }
-    display_text(seq_col_x(SEQ_COL_MODE) + (TCHAR_W - 8) / 2, 20, "M", 1, C_DIM);
-    display_text(seq_col_x(SEQ_COL_GATE) + (2 * TCHAR_W - 16) / 2, 20, "G%", 1, C_DIM);
-    display_text(seq_col_x(SEQ_COL_DRUM) + (2 * TCHAR_W - 16) / 2, 20, "DR", 1, C_DIM);
-    display_text(seq_col_x(SEQ_COL_VEL) + (3 * TCHAR_W - 24) / 2, 20, "VEL", 1, C_DIM);
 
     for (int r = 0; r < ROWS; r++) {
         const int b = page * ROWS + r;
@@ -254,7 +264,8 @@ static void render_seq(const app_state_t *a)
             T_TEXT(BTN_X + 1, y, num, C_DIM);
         }
 
-        for (int c = 0; c < SEQ_COLS; c++) {
+        const int c0 = steps_page ? 0 : NUM_STEPS, c1 = steps_page ? NUM_STEPS : SEQ_COLS;
+        for (int c = c0; c < c1; c++) {
             uint16_t color;
             if (c < NUM_STEPS) {
                 uint8_t v = a->preset.seq[b][c];
@@ -342,7 +353,10 @@ static void render_info(const app_state_t *a)
 {
     char buf[64];
     int y = 24;
-    const int dy = a->usb_midi ? 10 : 11;            /* one more line with USB MIDI on */
+    /* 7 help lines + the status line + 6 or 7 info lines in the space below the header */
+    const int lines = 7 + 1 + (a->usb_midi ? 7 : 6);
+    int dy = (DISPLAY_H - y - 2) / lines;
+    dy = dy > 11 ? 11 : dy;
 
     snprintf(buf, sizeof(buf), "Firmware  v%s", esp_app_get_description()->version);
     display_text(2, y, buf, 1, C_TEXT); y += dy;
@@ -355,6 +369,16 @@ static void render_info(const app_state_t *a)
         snprintf(buf, sizeof(buf), "USB MIDI  %s", a->usb_connected ? "connected (in use)" : "on, not connected");
         display_text(2, y, buf, 1, a->usb_connected ? C_TEXT : C_WARN); y += dy;
     }
+    static const char *const sync_txt[] = {"off (Enter to change)", "leader", "follower"};
+    if (a->sync_mode == SYNC_FOLLOWER) {
+        snprintf(buf, sizeof(buf), "Sync      follower, %s", !a->sync_leader ? "no leader" :
+                 a->sync_leader_playing ? (a->sync_joined ? "playing along" : "leader playing")
+                                        : "leader stopped");
+    } else {
+        snprintf(buf, sizeof(buf), "Sync      %s", sync_txt[a->sync_mode]);
+    }
+    display_text(2, y, buf, 1, a->sync_mode == SYNC_FOLLOWER && !a->sync_leader ? C_WARN : C_TEXT);
+    y += dy;
     snprintf(buf, sizeof(buf), "Wi-Fi     %s", s_snap.info);
     display_text(2, y, buf, 1, C_TEXT); y += dy;
     snprintf(buf, sizeof(buf), "Keyboard  %s", s_snap.kb);
@@ -368,10 +392,10 @@ static void render_info(const app_state_t *a)
         "Play 1-8   Spc l p 0   n j i 8",
         "Play 9-16  v g y 6     x d r 4",
         "Move  Fn/Sym up/down  w/2 left/right",
-        "Edit GPIO0  w/2 -/+1  Fn/Sym +/-10",
-        "View h  Slot q/1  Notes a  Panic GPIO14",
+        "Edit GPIO0  Fn/Sym +/-1  w/2 -/+10",
+        "View Del Slot q/1 Notes a Panic GPIO14",
         "Save: hold GPIO14 5 s   Seq play: Aa",
-        "Seq: w/2 past VEL/N1  q/1 BPM",
+        "Seq: w/2 past VEL/N1 q/1 BPM Sync Ent",
     };
     for (size_t i = 0; i < sizeof(help) / sizeof(help[0]); i++, y += dy) {
         display_text(2, y, help[i], 1, C_DIM);
@@ -402,6 +426,9 @@ static void render_ble_msg(const app_state_t *a)
     case MSG_SAVE_FAILED:      line1 = "Save";       line2 = "FAILED";          color = C_EDIT;   break;
     case MSG_NOTHING_TO_SAVE:  line1 = "Nothing";    line2 = "to save";         color = C_DIM;    break;
     case MSG_USB_MIDI:         line1 = "USB MIDI";   line2 = "on";              color = C_TEXT;   break;
+    case MSG_SYNC_OFF:         line1 = "Sync";       line2 = "off";             color = C_DIM;    break;
+    case MSG_SYNC_LEADER:      line1 = "Sync";       line2 = "leader";          color = C_TITLE;  break;
+    case MSG_SYNC_FOLLOWER:    line1 = "Sync";       line2 = "follower";        color = C_TEXT;   break;
     case MSG_DISCARDED:        line1 = "Edits";      line2 = "discarded";       color = C_WARN;   break;
     default: return;
     }

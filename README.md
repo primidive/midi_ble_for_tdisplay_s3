@@ -4,7 +4,7 @@ A battery-powered Bluetooth LE (or USB) MIDI controller built from a
 [LilyGO T-Display S3](https://github.com/Xinyuan-LilyGO/T-Display-S3) and an
 M5Stack CardKB2 keyboard. 16 keys each play a chord of up to 4 notes, with
 their own MIDI channel, patch and velocity, arranged in 32 preset slots (one
-per song). A built-in 16-step sequencer can play each button's chord or a
+per song). A built-in 32-step sequencer can play each button's chord or a
 drum sound. Presets are plain text files on the board that you can edit on the
 device or in a web browser.
 
@@ -19,9 +19,10 @@ device or in a web browser.
 - **16 chord buttons**: up to 4 notes, MIDI channel, patch (program + bank) and
   velocity for each button
 - **32 preset slots** with song titles, stored as text files on the board
-- **16-step sequencer** per slot: steps that play on chosen repeats of a
-  4-bar loop, auto-play or hold-to-play per button, gate length, drum notes on
+- **32-step sequencer** (2 bars) per slot: steps that play on chosen repeats of an
+  8-bar loop, auto-play or hold-to-play per button, gate length, drum notes on
   channel 10, sequencer velocity and a tempo for each song
+- **Sync two boards' sequencers** over Wi-Fi (ESP-NOW): one leads, the others follow
 - **Edit on the device** (values change in RAM; save to flash when you're happy)
   or **in a browser** at `http://tdisplay-s3.local/presets`
 - **Wi-Fi firmware updates** (OTA) with automatic rollback if an update fails
@@ -87,15 +88,16 @@ Requires [ESP-IDF](https://docs.espressif.com/projects/esp-idf/) **v6.1** (targe
 | Key | Navigate mode | Edit mode |
 |---|---|---|
 | **Play keys** (see below) | Play the button's chord (press = note on, release = note off) | Same; a held button is re-struck when its values change |
-| **Fn / Sym** | Move up / down | Value +10 / −10 (notes: ±1 octave) |
-| **W / 2** | Move left / right | Value −1 / +1 |
+| **Fn / Sym** | Move up / down | Value +1 / −1 |
+| **W / 2** | Move left / right | Notes −12 / +12 (an octave); patch, channel, velocity −10 / +10 |
 | **Q / 1** | Previous / next slot (unsaved edits are discarded) | – |
 | **GPIO0** button | Enter edit mode | Leave edit mode (edits stay in RAM) |
 | **GPIO14** button | Panic: all notes off | |
 | **GPIO14** hold 5 s | **Save the slot's edits to flash** | |
-| **H** | Switch between the table and the INFO screen | |
+| **Del** | Switch between the table and the INFO screen | |
 | **A** | Note display: sharps (C#4) → flats (Db4) → numbers (61) | |
 | **Aa** (caps) | **Sequencer play / stop** (from any screen) | |
+| **Enter** | Sequencer sync: off → leader → follower (see [Syncing two boards](#syncing-two-boards)) | |
 
 Play keys for buttons 1–16:
 
@@ -115,26 +117,36 @@ sequencer screen (see below); moving past its other end brings you back.
 
 ## Sequencer
 
-Each slot has a 16-step sequencer: one bar of 16th notes per button. The
-sequencer screen shows the 16 steps (grouped by beat, labelled 1–4) followed
-by four setting columns:
+Each slot has a 32-step sequencer: two bars of 16th notes per button. The
+sequencer screen has two pages. **Page 1** shows the 32 steps, grouped by
+beat and labelled 1–4 in each bar:
 
 ```
- #  1    2    3    4    M  G%  DR VEL
- 1  +--- +--- +--- +---  A  25  36 100
- 2  --+- --+- --+- --+-  A  25   B 100
- 3  8--- A--- +--- F---  H  50   B  80
+ #  1    2    3    4     1    2    3    4
+ 1  +--- +--- +--- +---  +--- +--- +--- +---
+ 2  --+- --+- --+- --+-  --+- --+- --+- --+-
+ 3  8--- A--- +--- F---  8--- A--- +--- F---
+```
+
+**Page 2** shows each button's settings. Moving right past step 32 (or left
+of N1 on the table) gets there:
+
+```
+ #   M   G%   DR   VEL
+ 1   A   25   36   100
+ 2   A   25    B   100
+ 3   H   50    B    80
 ```
 
 | Column | Meaning | Edit (Fn / Sym) |
 |---|---|---|
-| Steps 1–16 | `+` play every time, `-` never, or a hex digit `0`–`F` (see below) | `-` → `+` → `F` → `E` … → `0`, and back |
+| Steps 1–32 | `+` play every time, `-` never, or a hex digit `0`–`F` (see below) | `-` → `+` → `F` → `E` … → `0`, and back |
 | **M** | `A` plays by itself while the sequencer runs; `H` plays only while the button is held | A / H |
 | **G%** | Gate: how much of each step the notes sound, 5–95 % | ±5 |
 | **DR** | `B` = the button's chord, or a drum note 27–87 sent on channel 10 | B → 27 … 87, and back |
-| **VEL** | Velocity of the sequencer's notes, 0–127 (separate from the button's VEL) | ±5 |
+| **VEL** | Velocity of the sequencer's notes, 0–127 (separate from the button's VEL) | ±1 |
 
-**Repeats (hex steps).** The 16 steps play 4 times in a loop, and the header
+**Repeats (hex steps).** The 32 steps play 4 times in a loop, and the header
 shows which time it is (`120BPM 2/4`). A hex digit chooses which of the 4
 times the step plays, one bit per time: 8 = 1st, 4 = 2nd, 2 = 3rd, 1 = 4th.
 
@@ -152,7 +164,7 @@ times the step plays, one bit per time: 8 = 1st, 4 = 2nd, 2 = 3rd, 1 = 4th.
 | Key | Navigate mode | Edit mode |
 |---|---|---|
 | **Fn / Sym** | Move up / down | Change the value (table above) |
-| **W / 2** | Move left / right (past either end: back to the table) | Same (no value change) |
+| **W / 2** | Move left / right: step 32 → page 2; past either end, back to the table. **Hold** to keep moving along the steps (stops at step 1 / 32) | Same (no value change) |
 | **Q / 1** | Tempo −1 / +1 BPM (hold to repeat, 30–300) | Same |
 | **GPIO0** | Enter / leave edit mode | |
 | **Aa** (caps) | Play / stop | |
@@ -166,6 +178,24 @@ times the step plays, one bit per time: 8 = 1st, 4 = 2nd, 2 = 3rd, 1 = 4th.
 - **GPIO14** (panic) stops the sequencer and silences all notes.
 - Steps, settings and tempo are part of the slot: save them with **GPIO14
   hold 5 s** like any other edit.
+
+### Syncing two boards
+
+Two (or more) boards can play their sequencers in time over Wi-Fi (ESP-NOW,
+board to board). Press **Enter** to cycle **Sync off → Leader → Follower** on each
+board (remembered across restarts):
+
+- **Leader** (`L` in the header): runs as normal and broadcasts its position
+  and tempo on every step.
+- **Follower** (`F`, green while it hears a leader, yellow when not): plays
+  at the leader's tempo, locked to its steps, bars and 1–4 repeat count. When
+  the leader starts or stops, the follower does too.
+- On a follower, **caps** joins or leaves the leader's playback (it comes back
+  in time); **GPIO14** stops it until caps is pressed again. With no leader
+  around, a follower works on its own.
+- Both boards must be on the same Wi-Fi network (or at least the same
+  channel). A follower keeps its Wi-Fi radio awake for timely messages, which
+  uses a little more battery.
 
 ## USB MIDI
 
@@ -190,9 +220,9 @@ the board's flash:
 ```
 TITLE: My Song
 BPM: 96
-#      N1   N2   N3   N4  PAT   CH  VEL  SEQ               M   G%  DR  SVEL
-B1     60   64   67   20   18    1  100  +---+---+---+---  A   25   B   100
-B2     36   20   20   20    1   10  110  +---8---+---A---  A   25  36    90
+#      N1   N2   N3   N4  PAT   CH  VEL  SEQ                               M   G%  DR  SVEL
+B1     60   64   67   20   18    1  100  +---+---+---+---+---+---+---+---  A   25   B   100
+B2     36   20   20   20    1   10  110  +---8---+---A---+---8---+---A-+-+  A   25  36    90
 ...
 B16    48   20   20   20   33    2   90
 ```
@@ -205,7 +235,7 @@ B16    48   20   20   20   33    2   90
 | CH | MIDI channel 1–16 |
 | VEL | Note velocity 0–127; 0 = silent |
 | `BPM` | Sequencer tempo for this song, 30–300 (default 120) |
-| SEQ | 16 steps of `+`, `-` or `0`–`F` (see [Sequencer](#sequencer)) |
+| SEQ | 32 steps of `+`, `-` or `0`–`F` (see [Sequencer](#sequencer)). An older 16-step pattern is accepted and played twice |
 | M | `A` (auto, default) or `H` (hold) |
 | G% | Gate 5–95 in steps of 5 (default 25) |
 | DR | `B` (button's chord, default) or a drum note 27–87 on channel 10 |
@@ -235,6 +265,7 @@ curl -X PUT -H "X-OTA-Password: <password>" --data-binary @slot05.txt \
 | `main/app.c` | Key handling, editing, sequencer and MIDI output |
 | `main/ble_midi.c` | Bluetooth LE MIDI service (NimBLE) |
 | `main/usb_midi.c` | USB MIDI device (TinyUSB), when chosen at start-up |
+| `main/sync.c` | Sequencer sync between boards (ESP-NOW) |
 | `main/cardkb.c` | CardKB2 UART driver |
 | `main/presets.c` | Slot files: reading, writing and checking |
 | `main/ui.c`, `main/display.c` | Screen drawing |
