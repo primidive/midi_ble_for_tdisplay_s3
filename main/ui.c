@@ -219,7 +219,7 @@ static void render_info(const app_state_t *a)
     snprintf(buf, sizeof(buf), "Song      %s", a->preset.title);
     display_text(2, y, buf, 1, C_TEXT); y += dy;
     static const char *const ble_txt[] = {"waiting", "connecting", "connected"};
-    snprintf(buf, sizeof(buf), "BLE MIDI  \"%s\" %s", USER_BLE_MIDI_NAME, ble_txt[a->ble]);
+    snprintf(buf, sizeof(buf), "BLE MIDI  \"%s\" %s", CONFIG_BLE_MIDI_NAME, ble_txt[a->ble]);
     display_text(2, y, buf, 1, a->midi_connected ? C_BLE_ON : C_TEXT); y += dy;
     snprintf(buf, sizeof(buf), "Wi-Fi     %s", s_snap.info);
     display_text(2, y, buf, 1, C_TEXT); y += dy;

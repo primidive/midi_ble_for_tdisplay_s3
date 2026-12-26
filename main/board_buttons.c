@@ -5,7 +5,6 @@
 #include "esp_log.h"
 #include "app.h"
 #include "board_buttons.h"
-#include "power.h"
 
 #define POLL_MS          10      /* = 1 FreeRTOS tick */
 #define DEBOUNCE_POLLS   3       /* 30 ms stable */
@@ -47,9 +46,6 @@ static void buttons_task(void *arg)
                 b->stable = 0;
                 if (b->pressed) {
                     b->held_ms += POLL_MS;
-                    if (b->pin == GPIO_NUM_0 && b->held_ms >= POWER_SLEEP_HOLD_MS) {
-                        power_deep_sleep();          /* does not return */
-                    }
                     if (b->pin == GPIO_NUM_14 && !b->hold_sent && b->held_ms >= SAVE_HOLD_MS) {
                         b->hold_sent = true;
                         s_on_event(APP_KEY_GPIO14_HOLD, CARDKB_PRESS);   /* save to flash */

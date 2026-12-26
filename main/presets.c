@@ -46,7 +46,7 @@ static presets_changed_cb_t s_on_changed;
  * working layout (ARP, which the firmware doesn't use, is 0). */
 static void default_title(int slot, preset_t *out)
 {
-    snprintf(out->title, sizeof(out->title), "Song %d", slot + 1);
+    snprintf(out->title, sizeof(out->title), "%s", songTitles[slot]);   /* from midi_init.h */
 }
 
 static void factory_preset(int slot, preset_t *out)

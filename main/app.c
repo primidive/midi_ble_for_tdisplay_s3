@@ -319,7 +319,7 @@ static void handle_key(uint8_t key, cardkb_event_t ev)
     case CARDKB_KEY_W:                                  /* left */
     case CARDKB_KEY_2:                                  /* right */
         if (!cols) break;
-        if (repeat && !s.edit) break;                   /* cursor: one column per press */
+        if (repeat) break;                              /* one step per press, also in EDIT */
         if (s.edit) {
             edit_value(key == CARDKB_KEY_2 ? 1 : -1);
         } else {
@@ -457,10 +457,9 @@ static void on_msg_timer(void *arg)
 
 void app_on_key(uint8_t key_id, cardkb_event_t event)
 {
-    /* Auto-repeat is only used by the left/right/up/down keys. Drop all other
+    /* Auto-repeat is only used by the up/down keys (Fn/Sym). Drop all other
      * repeats here so they never queue up in front of a key release. */
-    if (event == CARDKB_REPEAT && key_id != CARDKB_KEY_W && key_id != CARDKB_KEY_2 &&
-        key_id != CARDKB_KEY_FN && key_id != CARDKB_KEY_SYM) {
+    if (event == CARDKB_REPEAT && key_id != CARDKB_KEY_FN && key_id != CARDKB_KEY_SYM) {
         return;
     }
     app_evt_t e = {.type = EVT_KEY, .key = key_id, .key_event = event, .t_us = esp_timer_get_time()};
@@ -489,5 +488,5 @@ void app_start(void)
 
     presets_set_changed_cb(on_slot_file_changed);
     xTaskCreate(app_task, "app", 4096, NULL, 7, NULL);
-    ble_midi_init(USER_BLE_MIDI_NAME, on_midi_status);
+    ble_midi_init(CONFIG_BLE_MIDI_NAME, on_midi_status);
 }

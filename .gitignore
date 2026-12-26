@@ -4,3 +4,6 @@ sdkconfig.old
 build/
 managed_components/
 dependencies.lock
+sdkconfig.dev*
+build_dev*/
+presets_backup/

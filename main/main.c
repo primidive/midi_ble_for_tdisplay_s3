@@ -16,12 +16,12 @@
 #include "freertos/task.h"
 #include "esp_app_desc.h"
 #include "esp_log.h"
+#include "driver/gpio.h"
 #include "esp_ota_ops.h"
 #include "nvs_flash.h"
 #include "app.h"
 #include "board_buttons.h"
 #include "battery.h"
-#include "power.h"
 #include "cardkb.h"
 #include "ota_server.h"
 #include "presets.h"
@@ -51,7 +51,11 @@ void app_main(void)
     ESP_LOGI(TAG, "Firmware v%s running from '%s'%s", esp_app_get_description()->version,
              running->label, pending_verify ? " (new, pending verification)" : "");
 
-    power_on_boot();             /* release pins held during deep sleep */
+    /* Older firmware held the display power/backlight pins low in deep
+     * sleep; make sure they're released */
+    gpio_deep_sleep_hold_dis();
+    gpio_hold_dis(GPIO_NUM_15);
+    gpio_hold_dis(GPIO_NUM_38);
     init_nvs();
     ui_init();
     presets_init();

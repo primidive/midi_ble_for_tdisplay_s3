@@ -19,7 +19,7 @@ device or in a web browser.
 - **Edit on the device** (values change in RAM; save to flash when you're happy)
   or **in a browser** at `http://tdisplay-s3.local/presets`
 - **Wi-Fi firmware updates** (OTA) with automatic rollback if an update fails
-- Battery level indicator with a charging estimate, and deep sleep
+- Battery level indicator with a charging estimate
 
 ## Hardware
 
@@ -27,7 +27,7 @@ device or in a web browser.
 |---|---|
 | LilyGO T-Display S3 | ESP32-S3, 16 MB flash, 320×170 display, two buttons (GPIO0, GPIO14) |
 | M5Stack CardKB2 | Set to **UART mode** on the keyboard: **Fn + Sym + 2** |
-| Grove cable | CardKB2 → T-Display connector wired to **GPIO17 / GPIO18** (either way round: the firmware finds the data line) |
+| Grove cable | CardKB2 → the T-Display's 4-pin connector, **GPIO43 / GPIO44** (configurable; either way round: the firmware finds the data line) |
 | LiPo battery (optional) | Single cell, JST connector on the T-Display. Set its capacity in `main/user_config.h` |
 
 ## Building and flashing
@@ -43,23 +43,34 @@ Requires [ESP-IDF](https://docs.espressif.com/projects/esp-idf/) **v6.1** (targe
    export WIFI_PASSWORD='your-password'
    ```
 
-2. **Settings**: edit `main/user_config.h` (Bluetooth MIDI name, battery
-   capacity, charge current). Optionally run `idf.py menuconfig` → *Device
-   network settings* to set the **OTA upload password**, device hostname and default
-   bank. These are stored in `sdkconfig`, which is not committed.
+2. **Settings**: `main/user_config.h` holds the battery capacity and charge
+   current. Per-board settings are set with `idf.py menuconfig` → *Device
+   network settings*: **Bluetooth MIDI name**, hostname, **CardKB2 pins**
+   (default 43/44, the board's connector), **OTA upload password** and default
+   bank. They're stored in the board's `sdkconfig`, which is not committed.
+
+   For more than one board, give each its own settings file and build folder,
+   e.g. `sdkconfig.dev1` / `build_dev1`:
+
+   ```sh
+   cp sdkconfig sdkconfig.dev1
+   idf.py -B build_dev1 -D SDKCONFIG=sdkconfig.dev1 menuconfig   # new name, hostname, pins
+   ```
 
 3. **First flash over USB** (needed once, and whenever `partitions.csv` changes):
 
    ```sh
    idf.py set-target esp32s3     # first time only
    idf.py -p /dev/cu.usbmodem* flash monitor
+   # another board: idf.py -B build_dev1 -D SDKCONFIG=sdkconfig.dev1 -p ... flash
    ```
 
 4. **Later updates over Wi-Fi**:
 
    ```sh
-   ./ota.sh                      # build and upload to tdisplay-s3.local
-   ./ota.sh 192.168.1.50         # or to a specific address
+   ./ota.sh                      # first board: sdkconfig, build/, its hostname
+   ./ota.sh dev1                 # another board: sdkconfig.dev1, build_dev1/
+   ./ota.sh dev1 192.168.1.50    # ... to a specific address
    ```
 
    You can also upload `build/midi_controller.bin` from the update page at
@@ -74,7 +85,6 @@ Requires [ESP-IDF](https://docs.espressif.com/projects/esp-idf/) **v6.1** (targe
 | **W / 2** | Move left / right | Value −1 / +1 |
 | **Q / 1** | Previous / next slot (unsaved edits are discarded) | – |
 | **GPIO0** button | Enter edit mode | Leave edit mode (edits stay in RAM) |
-| **GPIO0** hold 5 s | Deep sleep (wake with GPIO0 or GPIO14) | |
 | **GPIO14** button | Panic: all notes off | |
 | **GPIO14** hold 5 s | **Save the slot's edits to flash** | |
 | **H** | Switch between the table and the INFO screen | |
@@ -139,7 +149,7 @@ curl -X PUT -H "X-OTA-Password: <password>" --data-binary @slot05.txt \
 | `main/presets.c` | Slot files: reading, writing and checking |
 | `main/ui.c`, `main/display.c` | Screen drawing |
 | `main/web_presets.c`, `main/ota_server.c` | Preset editor and firmware update web pages |
-| `main/battery.c`, `main/power.c` | Battery level and deep sleep |
+| `main/battery.c` | Battery level and charging estimate |
 | `main/wifi.c` | Wi-Fi and `tdisplay-s3.local` name |
 | `main/midi_init.h` | Default presets and the extra patch table |
 | `main/user_config.h` | User settings |

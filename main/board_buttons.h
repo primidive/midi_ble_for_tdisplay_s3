@@ -1,7 +1,6 @@
 /*
  * The T-Display-S3's two push buttons (GPIO0 = BOOT, GPIO14), reported like
  * keyboard keys: debounced press/release, plus auto-repeat while held.
- * Holding GPIO0 for 5 seconds puts the board into deep sleep (power.h).
  */
 #pragma once
 #include "cardkb.h"

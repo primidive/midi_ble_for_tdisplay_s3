@@ -1,15 +1,32 @@
 #!/usr/bin/env bash
-# Build the firmware and push it to the device over Wi-Fi.
-# Usage: ./ota.sh [device-ip-or-hostname] [--no-build]
-#   With no address, the device is found by name: <CONFIG_DEVICE_HOSTNAME>.local
+# Build the firmware and push it to a board over Wi-Fi.
+# Usage: ./ota.sh [board] [device-ip-or-hostname] [--no-build]
+#   board   : omit (or "dev0") for the first board - settings in sdkconfig,
+#             built in build/; "dev1", "dev2", ... use sdkconfig.dev1 and
+#             build_dev1/ etc. Each settings file holds that board's
+#             Bluetooth name, hostname and CardKB2 pins.
+#   address : defaults to <that board's CONFIG_DEVICE_HOSTNAME>.local
 set -euo pipefail
 cd "$(dirname "$0")"
 
+SDKCONFIG=sdkconfig
+BUILD=build
+if [[ "${1:-}" =~ ^dev[0-9]+$ ]]; then
+    if [[ "$1" != dev0 ]]; then
+        SDKCONFIG="sdkconfig.$1"
+        BUILD="build_$1"
+    fi
+    shift
+fi
+[[ -f "$SDKCONFIG" ]] || { echo "No settings file $SDKCONFIG for this board" >&2; exit 1; }
+
 if [[ $# -eq 0 || "$1" == --* ]]; then
-    HOST="$(sed -n 's/^CONFIG_DEVICE_HOSTNAME="\(.*\)"$/\1/p' sdkconfig).local"
+    HOST="$(sed -n 's/^CONFIG_DEVICE_HOSTNAME="\(.*\)"$/\1/p' "$SDKCONFIG").local"
 else
     HOST="$1"; shift
 fi
+IDF=(idf.py -B "$BUILD" -D SDKCONFIG="$SDKCONFIG")
+echo "Board settings: $SDKCONFIG  ($(sed -n 's/^CONFIG_BLE_MIDI_NAME="\(.*\)"$/\1/p' "$SDKCONFIG"))"
 
 if [[ "${1:-}" != "--no-build" ]]; then
     if ! command -v idf.py >/dev/null; then
@@ -26,15 +43,15 @@ if [[ "${1:-}" != "--no-build" ]]; then
     fi
     # Re-read them into the build if they changed since the last build
     ENV_HASH=$(printf '%s\n%s' "$WIFI_SSID" "${WIFI_PASSWORD:-}" | shasum | cut -c1-40)
-    if [[ ! -f build/.wifi_env || "$(cat build/.wifi_env)" != "$ENV_HASH" ]]; then
-        idf.py reconfigure >/dev/null
-        echo "$ENV_HASH" > build/.wifi_env
+    if [[ ! -f "$BUILD/.wifi_env" || "$(cat "$BUILD/.wifi_env")" != "$ENV_HASH" ]]; then
+        "${IDF[@]}" reconfigure >/dev/null
+        echo "$ENV_HASH" > "$BUILD/.wifi_env"
     fi
-    idf.py build
+    "${IDF[@]}" build
 fi
 
-BIN=build/midi_controller.bin
-PW=$(sed -n 's/^CONFIG_OTA_PASSWORD="\(.*\)"$/\1/p' sdkconfig)
+BIN="$BUILD/midi_controller.bin"
+PW=$(sed -n 's/^CONFIG_OTA_PASSWORD="\(.*\)"$/\1/p' "$SDKCONFIG")
 
 echo "Uploading $BIN ($(stat -f%z "$BIN") bytes) to http://${HOST}/update ..."
 # Wi-Fi shares the radio with Bluetooth MIDI, so uploads are slower and can

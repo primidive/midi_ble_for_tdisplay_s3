@@ -10,8 +10,10 @@
 
 static const char *TAG = "cardkb";
 
-#define PIN_A           GPIO_NUM_17   /* Grove wire on GPIO17 */
-#define PIN_B           GPIO_NUM_18   /* Grove wire on GPIO18 */
+/* The two Grove data wires (menuconfig: CardKB2 pins). Default 43/44 = the
+ * T-Display S3's own 4-pin connector; the console must then be on USB only. */
+#define PIN_A           ((gpio_num_t)CONFIG_CARDKB_PIN_A)
+#define PIN_B           ((gpio_num_t)CONFIG_CARDKB_PIN_B)
 #define CARDKB_BAUD     115200
 #define POLL_MS         10    /* must be >= 1 FreeRTOS tick (10 ms at 100 Hz) */
 
@@ -32,7 +34,7 @@ typedef struct {
 } rx_t;
 
 static rx_t s_rx[2] = {
-    {.port = UART_NUM_1, .pin = PIN_B},   /* UART1's native RX pin is GPIO18 */
+    {.port = UART_NUM_1, .pin = PIN_B},
     {.port = UART_NUM_2, .pin = PIN_A},
 };
 static int s_active = -1;   /* index of the pin the keyboard was found on */
@@ -124,6 +126,9 @@ void cardkb_start(cardkb_event_cb_t on_event)
         .source_clk = UART_SCLK_DEFAULT,
     };
     for (int i = 0; i < 2; i++) {
+        /* Plain input first: GPIO43 starts up as the UART0 TX output */
+        gpio_reset_pin(s_rx[i].pin);
+        gpio_set_direction(s_rx[i].pin, GPIO_MODE_INPUT);
         ESP_ERROR_CHECK(uart_driver_install(s_rx[i].port, 256, 0, 0, NULL, 0));
         ESP_ERROR_CHECK(uart_param_config(s_rx[i].port, &cfg));
         /* Receive only: no TX pin, so the T-Display never drives either wire */

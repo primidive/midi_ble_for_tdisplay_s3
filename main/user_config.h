@@ -16,8 +16,10 @@
  *     export WIFI_PASSWORD='my-password'
  * The ESP32-S3 only supports 2.4 GHz networks; names are case-sensitive. */
 
-/* Name shown when connecting to the Bluetooth MIDI device */
-#define USER_BLE_MIDI_NAME      "BLE MIDI DEV0"
+/* Settings that differ between boards - the Bluetooth MIDI name, Wi-Fi
+ * hostname and CardKB2 pins - are in each board's settings file instead
+ * (sdkconfig for the first board, sdkconfig.dev1 etc.), set with
+ * idf.py menuconfig -> "Device network settings". */
 
 /* Battery used for the charge estimate shown while USB is plugged in (mAh) */
 #define USER_BATTERY_CAPACITY_MAH   2000

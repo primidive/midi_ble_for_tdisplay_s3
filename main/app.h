@@ -10,7 +10,7 @@
  *                         (held while its values are edited: re-struck with the new sound)
  *   Fn / Sym          :  move selection up / down   (EDIT: value +10 / -10, notes +/-1 octave)
  *   w / 2             :  move selection left / right   (EDIT: value -1 / +1)
- *   GPIO0             :  toggle NAVIGATE / EDIT (edits stay in RAM); hold 5 s = deep sleep
+ *   GPIO0             :  toggle NAVIGATE / EDIT (edits stay in RAM)
  *   GPIO14            :  panic - all notes off on all channels;
  *                         hold 5 s = save the slot's edits to flash
  *   q / 1             :  previous / next preset slot (1-32; not in EDIT; drops unsaved edits)
@@ -25,7 +25,7 @@
 #include "ble_midi.h"
 
 /* Key IDs for the T-Display's own buttons (above the CardKB2 range) */
-#define APP_KEY_GPIO0       100     /* board button GPIO0:  edit mode on/off (hold 5 s = sleep) */
+#define APP_KEY_GPIO0       100     /* board button GPIO0:  edit mode on/off */
 #define APP_KEY_GPIO14      101     /* board button GPIO14: panic (all notes off) */
 #define APP_KEY_GPIO14_HOLD 102     /* GPIO14 held for SAVE_HOLD_MS: write edits to flash */
 #define SAVE_HOLD_MS        5000

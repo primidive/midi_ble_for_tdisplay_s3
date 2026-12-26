@@ -28,7 +28,7 @@ static const char *TAG = "battery";
 
 typedef enum { ST_BATTERY, ST_CHARGING, ST_SETTLING } bat_state_t;
 
-/* Survives software restarts (OTA updates) and deep sleep, so a restart
+/* Survives software restarts (OTA updates), so a restart
  * while charging carries on with the estimate. Lost on power-off. */
 #define RTC_MAGIC 0xBA77E22u
 static RTC_NOINIT_ATTR struct {

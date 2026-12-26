@@ -5,6 +5,18 @@
 //   CH     MIDI channel (1-16)
 //   VEL    note velocity (0-127, 0 = silent)
 
+// Song titles for slots 1-32 (shown at the top of the screen, up to 31 characters)
+const static char *const songTitles[32] = {
+    "4 songs",         "After Dark",      "Longview SLTS",   "Wonderwall",
+    "Afterglow",       "Myth 1",          "Myth 2",          "Goonies/Elise",
+    "Plain Song",      "Percussion",      "Africa",          "Top Gun",
+    "Careless",        "Starlight",       "Starlight Drm",   "All I Need",
+    "Last Xmas 1",     "Last Xmas 2",     "Last Xmas 3",     "The Distance",
+    "MIDI Ch5",        "MIDI Ch6",        "MIDI Ch7",        "MIDI Ch8",
+    "Disarm 1",        "Disarm 2",        "Disarm 3",        "Disarm 4",
+    "Jump",            "Runaway",         "Runaway",         "Runaway",
+};
+
 // Data Slot1
 const static uint8_t dataStore1[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
@@ -114,7 +126,7 @@ const static uint8_t dataStore5[numButtons][numCols] = {
 const static uint8_t dataStore6[numButtons][numCols] = {
 //          N1   N2   N3   N4  PAT   CH  VEL
 /* B1  */ {  70,  20,  20,  20,   1,  10,  63 },
-/* B2  */ {  70,  20,  20,  20,   1,  10,  63 },
+/* B2  */ {  79,  20,  20,  20,   1,  10,  63 },
 /* B3  */ {  63,  75,  20,  20, 114,   7,  84 },
 /* B4  */ {  70,  20,  20,  20,   1,  10,  63 },
 /* B5  */ {  69,  20,  20,  20,  92,   6,  90 },

@@ -1,6 +1,7 @@
 menu "Device network settings"
     # Wi-Fi SSID/password come from the WIFI_SSID / WIFI_PASSWORD environment
-    # variables; the Bluetooth MIDI name is set in main/user_config.h
+    # variables. Per-board settings (Bluetooth name, hostname, CardKB2 pins)
+    # live in each board's sdkconfig file (sdkconfig, sdkconfig.dev1, ...).
 
 
     config OTA_PASSWORD
@@ -10,6 +11,13 @@ menu "Device network settings"
             If set, firmware uploads must include this value in the
             X-OTA-Password HTTP header. Leave empty to allow anyone on
             your network to upload firmware (not recommended).
+
+    config BLE_MIDI_NAME
+        string "Bluetooth MIDI name"
+        default "BLE MIDI"
+        help
+            Name shown when connecting to this board as a Bluetooth MIDI device.
+            Give each board its own name.
 
     config DEVICE_HOSTNAME
         string "Device hostname"
@@ -36,5 +44,18 @@ menu "MIDI controller settings"
             Arduino sketch used 81 for a Roland instrument (0 for a Korg iPad
             app). Patches above 128 use the bank from the extra-patch table
             in midi_init.h.
+
+    config CARDKB_PIN_A
+        int "CardKB2 Grove data pin A"
+        default 43
+        help
+            One of the two GPIOs the CardKB2's Grove data wires are connected to
+            (the firmware listens on both and uses whichever carries data).
+            43/44 = the T-Display S3's 4-pin connector; using them requires the
+            console on USB Serial/JTAG only (see sdkconfig.defaults).
+
+    config CARDKB_PIN_B
+        int "CardKB2 Grove data pin B"
+        default 44
 
 endmenu
