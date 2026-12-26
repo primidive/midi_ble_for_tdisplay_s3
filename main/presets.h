@@ -36,12 +36,53 @@ enum {
 
 #define PRESET_TITLE_MAX  31       /* song title length (characters) */
 
+#define NUM_STEPS         16        /* sequencer steps per button (16th notes = 1 bar) */
+
 typedef struct {
     uint8_t v[NUM_PARAMS][NUM_BUTTONS];
     char title[PRESET_TITLE_MAX + 1];   /* song title, shown at the top of the screen */
+    uint16_t bpm;                       /* sequencer tempo for this song */
+    uint8_t seq[NUM_BUTTONS][NUM_STEPS];/* sequencer steps, see SEQ_* below */
+    uint16_t seq_auto;                  /* bit per button: 1 = plays by itself (A),
+                                           0 = only while the button is held (H) */
+    uint8_t seq_gate[NUM_BUTTONS];      /* % of each step its notes sound (5-95, steps of 5) */
+    uint8_t seq_drum[NUM_BUTTONS];      /* 0 = steps play the button's notes (B);
+                                           27-87 = steps play this drum note on channel 10 */
+    uint8_t seq_vel[NUM_BUTTONS];       /* velocity of the sequencer's notes (0-127, 0 = silent) */
 } preset_t;
 
-#define PRESETS_TEXT_MAX  2048    /* largest slot file accepted */
+/* A sequencer step: which of the 4 passes of the 16 steps it plays in.
+ * Bits 0-3 = passes (bit 3 = 1st pass ... bit 0 = 4th pass); bit 4 = shown
+ * as a hex digit 0-F rather than '-' (never) / '+' (every pass). */
+#define SEQ_PASSES        4
+#define SEQ_OFF           0x00      /* '-' */
+#define SEQ_ON            0x0F      /* '+' */
+#define SEQ_HEX           0x10      /* flag: shown as 0-F */
+#define SEQ_PASS_MASK     0x0F
+static inline bool seq_step_plays(uint8_t v, int pass)    /* pass 0-3 */
+{
+    return v & (0x8 >> pass);
+}
+static inline char seq_step_char(uint8_t v)
+{
+    if (v & SEQ_HEX) {
+        return "0123456789ABCDEF"[v & SEQ_PASS_MASK];
+    }
+    return (v & SEQ_PASS_MASK) ? '+' : '-';
+}
+
+#define SEQ_DRUM_MIN      27
+#define SEQ_DRUM_MAX      87
+#define DRUM_CHANNEL      9         /* MIDI channel 10 (0-based) */
+
+#define SEQ_GATE_DEFAULT  25
+#define SEQ_GATE_MIN      5
+#define SEQ_GATE_MAX      95
+#define SEQ_GATE_STEP     5
+#define SEQ_VEL_DEFAULT   100
+#define SEQ_AUTO_DEFAULT  0xFFFF    /* every button A (plays by itself) */
+
+#define PRESETS_TEXT_MAX  4096    /* largest slot file accepted */
 
 void presets_init(void);
 /* Load a slot from its file. If the file is missing or invalid, returns
@@ -52,6 +93,11 @@ bool presets_save(int slot, const preset_t *p);
 /* Remember / recall the slot selected at power-off */
 int presets_get_last_slot(void);
 void presets_set_last_slot(int slot);
+
+/* Sequencer tempo range; each slot stores its own (BPM: line, default 120) */
+#define BPM_MIN     30
+#define BPM_MAX     300
+#define BPM_DEFAULT 120
 
 /* Slot files as text (for the web page). read returns the length, or -1. */
 int presets_read_text(int slot, char *buf, size_t len);

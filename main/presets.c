@@ -53,6 +53,10 @@ static void factory_preset(int slot, preset_t *out)
 {
     memset(out, 0, sizeof(*out));
     default_title(slot, out);
+    out->bpm = BPM_DEFAULT;
+    out->seq_auto = SEQ_AUTO_DEFAULT;
+    memset(out->seq_vel, SEQ_VEL_DEFAULT, sizeof(out->seq_vel));
+    memset(out->seq_gate, SEQ_GATE_DEFAULT, sizeof(out->seq_gate));
     for (int b = 0; b < NUM_BUTTONS; b++) {
         for (int c = 0; c < NUM_COLS; c++) {
             out->v[c][b] = (*s_factory[slot])[b][c];
@@ -76,12 +80,34 @@ size_t presets_format(int slot, const preset_t *p, char *buf, size_t len)
         "# N1-N4 = notes 21-108 (20 = no note), PAT = patch 1-128 (129+ = extra patch\n"
         "# table in midi_init.h, 0 = none), CH = MIDI channel 1-16, VEL = note velocity 0-127 (0 = silent)\n"
         "# TITLE = song name shown at the top of the screen (up to 31 characters)\n"
+        "# SEQ = sequencer steps 1-16: + = every time, - = never, or a hex digit 0-F\n"
+        "# for which of 4 repeats it plays in (8 = 1st, 4 = 2nd, 2 = 3rd, 1 = 4th;\n"
+        "# e.g. A = 1st and 3rd), M = A (plays by itself)\n"
+        "# or H (plays only while the button is held), G%% = how much of each step\n"
+        "# the notes sound, 5-95 in steps of 5, DR = what the steps play: B (the button's notes)\n"
+        "# or a drum note 27-87 sent on channel 10, SVEL = velocity of the\n"
+        "# sequencer's notes 0-127 (0 = silent)\n"
+        "# BPM = sequencer tempo for this song (30-300)\n"
         "TITLE: %s\n"
-        "#      N1   N2   N3   N4  PAT   CH  VEL\n", slot + 1, p->title);
+        "BPM: %d\n"
+        "#      N1   N2   N3   N4  PAT   CH  VEL  SEQ               M   G%%  DR  SVEL\n", slot + 1, p->title, p->bpm);
     for (int b = 0; b < NUM_BUTTONS && n < len; b++) {
-        n += snprintf(buf + n, len - n, "B%-3d %4d %4d %4d %4d %4d %4d %4d\n", b + 1,
+        char steps[NUM_STEPS + 1];
+        for (int i = 0; i < NUM_STEPS; i++) {
+            steps[i] = seq_step_char(p->seq[b][i]);
+        }
+        steps[NUM_STEPS] = 0;
+        char drum[4];
+        if (p->seq_drum[b]) {
+            snprintf(drum, sizeof(drum), "%d", p->seq_drum[b]);
+        } else {
+            strcpy(drum, "B");
+        }
+        n += snprintf(buf + n, len - n, "B%-3d %4d %4d %4d %4d %4d %4d %4d  %s  %c  %3d  %2s  %4d\n", b + 1,
                       p->v[P_NOTE0][b], p->v[P_NOTE1][b], p->v[P_NOTE2][b], p->v[P_NOTE3][b],
-                      p->v[P_PATCH][b], p->v[P_CHANNEL][b], p->v[P_VOL][b]);
+                      p->v[P_PATCH][b], p->v[P_CHANNEL][b], p->v[P_VOL][b],
+                      steps, (p->seq_auto & (1u << b)) ? 'A' : 'H', p->seq_gate[b], drum,
+                      p->seq_vel[b]);
     }
     return n;
 }
@@ -95,6 +121,10 @@ bool presets_parse(const char *text, preset_t *out, char *err, size_t errlen)
     int next = 0, line_no = 0;
 
     memset(out, 0, sizeof(*out));
+    memset(out->seq_gate, SEQ_GATE_DEFAULT, sizeof(out->seq_gate));
+    out->bpm = BPM_DEFAULT;
+    out->seq_auto = SEQ_AUTO_DEFAULT;              /* rows without A/H: A */
+    memset(out->seq_vel, SEQ_VEL_DEFAULT, sizeof(out->seq_vel));
     const char *p = text;
     while (*p) {
         const char *eol = strchr(p, '\n');
@@ -138,6 +168,22 @@ bool presets_parse(const char *text, preset_t *out, char *err, size_t errlen)
             strcpy(out->title, t);
             continue;
         }
+        if (strncasecmp(s, "BPM", 3) == 0) {             /* BPM: <tempo> */
+            char *t = s + 3, *end;
+            while (*t == ' ' || *t == '\t') t++;
+            if (*t != ':' && *t != '=') {
+                snprintf(err, errlen, "line %d: write the tempo as BPM: 120", line_no);
+                return false;
+            }
+            long bpm = strtol(t + 1, &end, 10);
+            while (isspace((unsigned char)*end)) end++;
+            if (end == t + 1 || (*end && *end != '#') || bpm < BPM_MIN || bpm > BPM_MAX) {
+                snprintf(err, errlen, "line %d: BPM must be %d-%d", line_no, BPM_MIN, BPM_MAX);
+                return false;
+            }
+            out->bpm = (uint16_t)bpm;
+            continue;
+        }
         int b = next;
         if (*s == 'B' || *s == 'b') {                     /* optional "B<n>" label */
             char *end;
@@ -173,8 +219,81 @@ bool presets_parse(const char *text, preset_t *out, char *err, size_t errlen)
             s = end;
         }
         while (isspace((unsigned char)*s)) s++;
+        size_t tok = strcspn(s, " \t#");
+        if (*s == '+' || *s == '-' || (tok == NUM_STEPS && isxdigit((unsigned char)*s))) {
+            /* optional sequencer steps: 16 of + - 0-9 A-F */
+            if (tok != NUM_STEPS) {
+                snprintf(err, errlen, "line %d (B%d): SEQ must be 16 of + - or 0-F", line_no, b + 1);
+                return false;
+            }
+            for (int i = 0; i < NUM_STEPS; i++, s++) {
+                if (*s == '+') {
+                    out->seq[b][i] = SEQ_ON;
+                } else if (*s == '-') {
+                    out->seq[b][i] = SEQ_OFF;
+                } else if (isxdigit((unsigned char)*s)) {
+                    int h = isdigit((unsigned char)*s) ? *s - '0' : (toupper((unsigned char)*s) - 'A' + 10);
+                    out->seq[b][i] = SEQ_HEX | h;
+                } else {
+                    snprintf(err, errlen, "line %d (B%d): SEQ must be 16 of + - or 0-F", line_no, b + 1);
+                    return false;
+                }
+            }
+            while (isspace((unsigned char)*s)) s++;
+            if (*s == 'A' || *s == 'a' || *s == 'H' || *s == 'h') {   /* optional mode */
+                if (*s == 'A' || *s == 'a') {
+                    out->seq_auto |= 1u << b;
+                } else {
+                    out->seq_auto &= ~(1u << b);
+                }
+                s++;
+                while (isspace((unsigned char)*s)) s++;
+                if (isdigit((unsigned char)*s)) {                 /* optional gate % */
+                    char *end;
+                    long g = strtol(s, &end, 10);
+                    if (g < 1 || g > 100) {
+                        snprintf(err, errlen, "line %d (B%d): G%% must be %d-%d", line_no, b + 1,
+                                 SEQ_GATE_MIN, SEQ_GATE_MAX);
+                        return false;
+                    }
+                    /* nearest step of 5 within 5-95 (older files may have 1-100) */
+                    g = (g + SEQ_GATE_STEP / 2) / SEQ_GATE_STEP * SEQ_GATE_STEP;
+                    g = g < SEQ_GATE_MIN ? SEQ_GATE_MIN : g > SEQ_GATE_MAX ? SEQ_GATE_MAX : g;
+                    out->seq_gate[b] = (uint8_t)g;
+                    s = end;
+                    while (isspace((unsigned char)*s)) s++;
+                    bool have_dr = false;
+                    if (*s == 'B' || *s == 'b') {                 /* optional DR: button notes */
+                        s++;
+                        have_dr = true;
+                    } else if (isdigit((unsigned char)*s)) {      /* ... or a drum note */
+                        long d = strtol(s, &end, 10);
+                        if (d < SEQ_DRUM_MIN || d > SEQ_DRUM_MAX) {
+                            snprintf(err, errlen, "line %d (B%d): DR must be B or %d-%d",
+                                     line_no, b + 1, SEQ_DRUM_MIN, SEQ_DRUM_MAX);
+                            return false;
+                        }
+                        out->seq_drum[b] = (uint8_t)d;
+                        s = end;
+                        have_dr = true;
+                    }
+                    while (isspace((unsigned char)*s)) s++;
+                    if (have_dr && isdigit((unsigned char)*s)) {  /* optional SVEL */
+                        long v = strtol(s, &end, 10);
+                        if (v < 0 || v > 127) {
+                            snprintf(err, errlen, "line %d (B%d): SVEL must be 0-127", line_no, b + 1);
+                            return false;
+                        }
+                        out->seq_vel[b] = (uint8_t)v;
+                        s = end;
+                        while (isspace((unsigned char)*s)) s++;
+                    }
+                }
+            }
+        }
         if (*s && *s != '#') {
-            snprintf(err, errlen, "line %d (B%d): more than 7 numbers", line_no, b + 1);
+            snprintf(err, errlen, "line %d (B%d): unexpected text after VEL (7 numbers, then optionally SEQ, A/H, G%%, DR and SVEL)",
+                     line_no, b + 1);
             return false;
         }
         seen[b] = true;

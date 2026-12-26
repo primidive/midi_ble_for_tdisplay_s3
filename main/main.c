@@ -56,12 +56,21 @@ void app_main(void)
     gpio_deep_sleep_hold_dis();
     gpio_hold_dis(GPIO_NUM_15);
     gpio_hold_dis(GPIO_NUM_38);
+
+    /* GPIO14 held while starting up: use the USB port for MIDI (until the
+     * next restart) instead of the USB serial port */
+    gpio_config_t btn = {.mode = GPIO_MODE_INPUT, .pull_up_en = GPIO_PULLUP_ENABLE,
+                         .pin_bit_mask = 1ULL << GPIO_NUM_14};
+    gpio_config(&btn);
+    vTaskDelay(pdMS_TO_TICKS(20));
+    const bool usb_midi = gpio_get_level(GPIO_NUM_14) == 0;
+
     init_nvs();
     ui_init();
     presets_init();
-    app_start();                 /* also starts Bluetooth MIDI */
+    app_start(usb_midi);         /* also starts Bluetooth MIDI (and USB MIDI if chosen) */
     cardkb_start(app_on_key);
-    board_buttons_start(app_on_key);   /* GPIO0 = up, GPIO14 = down */
+    board_buttons_start(app_on_key);   /* GPIO0 = edit, GPIO14 = panic / hold to save */
     battery_start();
 
     if (!wifi_start()) {

@@ -21,3 +21,6 @@ CONFIG_BT_NIMBLE_NVS_PERSIST=y
 
 # Console (logs) on USB only, so GPIO43/44 are free for the CardKB2
 CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+
+# USB MIDI (only used when GPIO14 is held at start-up)
+CONFIG_TINYUSB_MIDI_COUNT=1

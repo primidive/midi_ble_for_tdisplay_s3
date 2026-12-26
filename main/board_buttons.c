@@ -70,5 +70,11 @@ void board_buttons_start(cardkb_event_cb_t on_event)
         .pin_bit_mask = (1ULL << GPIO_NUM_0) | (1ULL << GPIO_NUM_14),
     };
     ESP_ERROR_CHECK(gpio_config(&cfg));
+    /* A button already held (GPIO14 held to choose USB MIDI at start-up)
+     * counts as pressed, so it does nothing until released and pressed again */
+    for (size_t i = 0; i < sizeof(s_buttons) / sizeof(s_buttons[0]); i++) {
+        s_buttons[i].pressed = gpio_get_level(s_buttons[i].pin) == 0;
+        s_buttons[i].hold_sent = s_buttons[i].pressed;
+    }
     xTaskCreate(buttons_task, "buttons", 2560, NULL, 6, NULL);
 }

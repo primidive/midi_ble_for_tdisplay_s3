@@ -106,8 +106,16 @@ static void render_header(const app_state_t *a)
     if (a->dirty) {
         display_text(50, 1, "*", 1, C_WARN);
     }
-    display_fill_rect(58, 3, 12, 12, a->ble == BLE_MIDI_CONNECTED ? C_BLE_ON
-                                    : a->ble == BLE_MIDI_CONNECTING ? C_WARN : C_BLE_OFF);
+    if (a->usb_connected) {                          /* MIDI going over USB: green "U" */
+        display_fill_rect(58, 3, 12, 12, C_TEXT);
+        display_text(60, 5, "U", 1, C_BG);
+    } else {
+        display_fill_rect(58, 3, 12, 12, a->ble == BLE_MIDI_CONNECTED ? C_BLE_ON
+                                        : a->ble == BLE_MIDI_CONNECTING ? C_WARN : C_BLE_OFF);
+        if (a->usb_midi) {                           /* USB MIDI on, no computer yet */
+            display_text(60, 5, "U", 1, C_BG);
+        }
+    }
     /* Battery, top-right corner: a vertical battery icon filled like a
      * water level, or with a lightning bolt while charging, followed by
      * the percentage (an estimate while charging). */
@@ -156,13 +164,135 @@ static void render_header(const app_state_t *a)
     }
     /* Song title (or INFO) between the Bluetooth square and NAV/EDIT,
      * cut to the space available */
-    const int tx0 = 76;
+    int tx0 = 76;
+    if (a->seq_playing) {                            /* sequencer running: green play triangle */
+        const int px = 75, cy = 9;
+        for (int i = 0; i < 10; i++) {
+            int half = 6 - (i * 6) / 10;
+            display_fill_rect(px + i, cy - half, 1, 2 * half, C_TEXT);
+        }
+        tx0 = 90;
+    }
     int max_chars = (right - 6 - tx0) / TCHAR_W;
-    snprintf(buf, sizeof(buf), "%s", a->view == VIEW_INFO ? "INFO" : a->preset.title);
+    uint16_t title_c = C_TITLE;
+    if (a->view == VIEW_INFO) {
+        snprintf(buf, sizeof(buf), "INFO");
+    } else if (a->seq_mode) {                        /* sequencer: tempo and repeat 1-4 */
+        snprintf(buf, sizeof(buf), "%dBPM %d/4", a->preset.bpm, a->seq_pass + 1);
+        title_c = a->seq_playing ? C_TEXT : C_TITLE;     /* green while running */
+    } else {
+        snprintf(buf, sizeof(buf), "%s", a->preset.title);
+    }
     if (max_chars >= 0 && (int)strlen(buf) > max_chars) {
         buf[max_chars] = 0;
     }
-    display_text_ex(tx0, 1, buf, TW_NUM, TW_DEN, 2, C_TITLE);
+    display_text_ex(tx0, 1, buf, TW_NUM, TW_DEN, 2, title_c);
+}
+
+/* Sequencer view: 16 steps per button ('+' on, '-' off) in 4 groups of 4,
+ * then the mode (A = plays by itself, H = only while held). While running,
+ * the first column of the beat being played (beat 1-4) lights up. */
+#define C_BEAT      DISPLAY_RGB(120, 95, 0)
+/* Steps use a narrower 8x16 font (10 px pitch, 3 px between groups of 4)
+ * so the setting columns M, G%, DR and VEL fit beside them in the 12x16 font */
+#define STEP_W      10
+static bool seq_is_step(int col) { return col < NUM_STEPS; }
+
+static int seq_col_width(int col)                    /* pixels */
+{
+    switch (col) {
+    case SEQ_COL_MODE: return TCHAR_W;
+    case SEQ_COL_GATE: return 2 * TCHAR_W;
+    case SEQ_COL_DRUM: return 2 * TCHAR_W;
+    case SEQ_COL_VEL:  return 3 * TCHAR_W;
+    default:           return 8;                     /* a step */
+    }
+}
+
+static int seq_col_x(int col)
+{
+    switch (col) {
+    case SEQ_COL_MODE: return 199;
+    case SEQ_COL_GATE: return 217;
+    case SEQ_COL_DRUM: return 247;
+    case SEQ_COL_VEL:  return 277;
+    default:           return 26 + col * STEP_W + (col / 4) * 3;
+    }
+}
+
+static void render_seq(const app_state_t *a)
+{
+    const int page = a->sel_row / ROWS;
+    char buf[8];
+
+    if (a->seq_playing && a->seq_beat >= 0) {
+        int x = seq_col_x(a->seq_beat * 4);
+        display_fill_rect(x - 1, 18, STEP_W + 1, ROW_Y0 + ROWS * ROW_H - 18, C_BEAT);
+    }
+    display_text(BTN_X + 1 + (BTN_CHARS * TCHAR_W - 8) / 2, 20, "#", 1, C_DIM);
+    static const char *const beat_t[4] = {"1", "2", "3", "4"};   /* beats of the bar */
+    for (int i = 0; i < 4; i++) {
+        int tw = (int)strlen(beat_t[i]) * 8;
+        display_text(seq_col_x(i * 4) + (8 - tw) / 2, 20, beat_t[i], 1,
+                     a->seq_playing && a->seq_beat == i ? C_WHITE : C_DIM);
+    }
+    display_text(seq_col_x(SEQ_COL_MODE) + (TCHAR_W - 8) / 2, 20, "M", 1, C_DIM);
+    display_text(seq_col_x(SEQ_COL_GATE) + (2 * TCHAR_W - 16) / 2, 20, "G%", 1, C_DIM);
+    display_text(seq_col_x(SEQ_COL_DRUM) + (2 * TCHAR_W - 16) / 2, 20, "DR", 1, C_DIM);
+    display_text(seq_col_x(SEQ_COL_VEL) + (3 * TCHAR_W - 24) / 2, 20, "VEL", 1, C_DIM);
+
+    for (int r = 0; r < ROWS; r++) {
+        const int b = page * ROWS + r;
+        const int y = ROW_Y0 + r * ROW_H;
+
+        char num[12];
+        snprintf(num, sizeof(num), "%2d", b + 1);
+        if (a->held & (1u << b)) {
+            display_fill_rect(BTN_X, y - 1, BTN_CHARS * TCHAR_W + 2, ROW_H, C_HELD);
+            T_TEXT(BTN_X + 1, y, num, C_BG);
+        } else {
+            T_TEXT(BTN_X + 1, y, num, C_DIM);
+        }
+
+        for (int c = 0; c < SEQ_COLS; c++) {
+            uint16_t color;
+            if (c < NUM_STEPS) {
+                uint8_t v = a->preset.seq[b][c];
+                buf[0] = seq_step_char(v);
+                color = (v & SEQ_HEX) ? ((v & SEQ_PASS_MASK) ? C_TITLE : C_DIM)
+                                      : ((v & SEQ_PASS_MASK) ? C_TEXT : C_DIM);
+                buf[1] = 0;
+            } else if (c == SEQ_COL_MODE) {
+                bool aut = a->preset.seq_auto & (1u << b);
+                buf[0] = aut ? 'A' : 'H';
+                buf[1] = 0;
+                color = aut ? C_TITLE : C_WARN;
+            } else if (c == SEQ_COL_GATE) {
+                snprintf(buf, sizeof(buf), "%2d", a->preset.seq_gate[b]);   /* 5-95, right-justified */
+                color = C_TEXT;
+            } else if (c == SEQ_COL_VEL) {
+                snprintf(buf, sizeof(buf), "%3d", a->preset.seq_vel[b]);    /* right-justified */
+                color = a->preset.seq_vel[b] ? C_TEXT : C_DIM;
+            } else if (a->preset.seq_drum[b]) {
+                snprintf(buf, sizeof(buf), "%2d", a->preset.seq_drum[b]);   /* drum note */
+                color = C_HELD;
+            } else {
+                snprintf(buf, sizeof(buf), " B");                          /* button notes */
+                color = C_DIM;
+            }
+            const int x = seq_col_x(c), w = seq_col_width(c);
+            const int pad = seq_is_step(c) ? 1 : 2;
+            if (b == a->sel_row && c == a->seq_col) {
+                display_fill_rect(x - pad, y - 1, w + 2 * pad, ROW_H, a->edit ? C_EDIT : C_NAV);
+                color = C_WHITE;
+            }
+            if (seq_is_step(c)) {
+                display_text_ex(x, y, buf, 1, 1, 2, color);    /* 8x16 */
+            } else {
+                T_TEXT(x, y, buf, color);
+            }
+        }
+    }
 }
 
 static void render_table(const app_state_t *a)
@@ -212,7 +342,7 @@ static void render_info(const app_state_t *a)
 {
     char buf[64];
     int y = 24;
-    const int dy = 11;
+    const int dy = a->usb_midi ? 10 : 11;            /* one more line with USB MIDI on */
 
     snprintf(buf, sizeof(buf), "Firmware  v%s", esp_app_get_description()->version);
     display_text(2, y, buf, 1, C_TEXT); y += dy;
@@ -221,6 +351,10 @@ static void render_info(const app_state_t *a)
     static const char *const ble_txt[] = {"waiting", "connecting", "connected"};
     snprintf(buf, sizeof(buf), "BLE MIDI  \"%s\" %s", CONFIG_BLE_MIDI_NAME, ble_txt[a->ble]);
     display_text(2, y, buf, 1, a->midi_connected ? C_BLE_ON : C_TEXT); y += dy;
+    if (a->usb_midi) {
+        snprintf(buf, sizeof(buf), "USB MIDI  %s", a->usb_connected ? "connected (in use)" : "on, not connected");
+        display_text(2, y, buf, 1, a->usb_connected ? C_TEXT : C_WARN); y += dy;
+    }
     snprintf(buf, sizeof(buf), "Wi-Fi     %s", s_snap.info);
     display_text(2, y, buf, 1, C_TEXT); y += dy;
     snprintf(buf, sizeof(buf), "Keyboard  %s", s_snap.kb);
@@ -233,11 +367,11 @@ static void render_info(const app_state_t *a)
     static const char *const help[] = {
         "Play 1-8   Spc l p 0   n j i 8",
         "Play 9-16  v g y 6     x d r 4",
-        "Up/Down    Fn / Sym",
-        "Left/Right w / 2   Edit on/off GPIO0",
-        "Edit  w/2 -/+1  Fn/Sym +/-10 (oct)",
+        "Move  Fn/Sym up/down  w/2 left/right",
+        "Edit GPIO0  w/2 -/+1  Fn/Sym +/-10",
         "View h  Slot q/1  Notes a  Panic GPIO14",
-        "Save to flash: hold GPIO14 5 s",
+        "Save: hold GPIO14 5 s   Seq play: Aa",
+        "Seq: w/2 past VEL/N1  q/1 BPM",
     };
     for (size_t i = 0; i < sizeof(help) / sizeof(help[0]); i++, y += dy) {
         display_text(2, y, help[i], 1, C_DIM);
@@ -267,6 +401,7 @@ static void render_ble_msg(const app_state_t *a)
     case MSG_SAVED:            line1 = "Saved";      line2 = "to flash";        color = C_BLE_ON; break;
     case MSG_SAVE_FAILED:      line1 = "Save";       line2 = "FAILED";          color = C_EDIT;   break;
     case MSG_NOTHING_TO_SAVE:  line1 = "Nothing";    line2 = "to save";         color = C_DIM;    break;
+    case MSG_USB_MIDI:         line1 = "USB MIDI";   line2 = "on";              color = C_TEXT;   break;
     case MSG_DISCARDED:        line1 = "Edits";      line2 = "discarded";       color = C_WARN;   break;
     default: return;
     }
@@ -300,7 +435,11 @@ static void render(void)
     if (a->view == VIEW_INFO) {
         render_info(a);
     } else {
-        render_table(a);
+        if (a->seq_mode) {
+            render_seq(a);
+        } else {
+            render_table(a);
+        }
     }
     if (s_snap.msg1[0]) {
         const int w = 280, h = 62, x = (DISPLAY_W - w) / 2, y = (DISPLAY_H - h) / 2;
