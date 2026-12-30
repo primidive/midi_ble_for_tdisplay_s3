@@ -8,3 +8,8 @@ sdkconfig.dev*
 build_dev*/
 presets_backup/
 .cache/
+
+# SoundFonts (some are GPL, and they are flashed separately)
+*.sf2
+# vim swap files
+*.swp

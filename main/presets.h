@@ -46,6 +46,9 @@ typedef struct {
     uint8_t seq[NUM_BUTTONS][NUM_STEPS];/* sequencer steps, see SEQ_* below */
     uint16_t seq_auto;                  /* bit per button: 1 = plays by itself (A),
                                            0 = only while the button is held (H) */
+    uint16_t seq_toggle;                /* bit per button: 1 = toggle (T): a press on the
+                                           sequencer screen turns it on / off (its
+                                           seq_auto bit is then 0) */
     uint8_t seq_gate[NUM_BUTTONS];      /* % of each step its notes sound (5-95, steps of 5) */
     uint8_t seq_drum[NUM_BUTTONS];      /* 0 = steps play the button's notes (B);
                                            27-87 = steps play this drum note on channel 10 */

@@ -83,6 +83,9 @@ static void factory_preset(int slot, preset_t *out)
         }
         if (seq[b].mode == 'H' || seq[b].mode == 'h') {
             out->seq_auto &= ~(1u << b);
+        } else if (seq[b].mode == 'T' || seq[b].mode == 't') {
+            out->seq_auto &= ~(1u << b);
+            out->seq_toggle |= 1u << b;
         }
         int g = seq[b].gate;
         out->seq_gate[b] = g < SEQ_GATE_MIN ? SEQ_GATE_MIN : g > SEQ_GATE_MAX ? SEQ_GATE_MAX : g;
@@ -109,8 +112,8 @@ size_t presets_format(int slot, const preset_t *p, char *buf, size_t len)
         "# TITLE = song name shown at the top of the screen (up to 31 characters)\n"
         "# SEQ = sequencer steps 1-32: + = every time, - = never, or a hex digit 0-F\n"
         "# for which of 4 repeats it plays in (8 = 1st, 4 = 2nd, 2 = 3rd, 1 = 4th;\n"
-        "# e.g. A = 1st and 3rd), M = A (plays by itself)\n"
-        "# or H (plays only while the button is held), G%% = how much of each step\n"
+        "# e.g. A = 1st and 3rd), M = A (plays by itself), H (plays only while the\n"
+        "# button is held) or T (a press turns it on / off), G%% = how much of each step\n"
         "# the notes sound, 5-95 in steps of 5, DR = what the steps play: B (the button's notes)\n"
         "# or a drum note 27-87 sent on channel 10, SVEL = velocity of the\n"
         "# sequencer's notes 0-127 (0 = silent)\n"
@@ -134,7 +137,8 @@ size_t presets_format(int slot, const preset_t *p, char *buf, size_t len)
         n += snprintf(buf + n, len - n, "B%-3d %4d %4d %4d %4d %4d %4d %4d  %s  %c  %3d  %2s  %4d\n", b + 1,
                       p->v[P_NOTE0][b], p->v[P_NOTE1][b], p->v[P_NOTE2][b], p->v[P_NOTE3][b],
                       p->v[P_PATCH][b], p->v[P_CHANNEL][b], p->v[P_VOL][b],
-                      steps, (p->seq_auto & (1u << b)) ? 'A' : 'H', p->seq_gate[b], drum,
+                      steps, (p->seq_toggle & (1u << b)) ? 'T' : (p->seq_auto & (1u << b)) ? 'A' : 'H',
+                      p->seq_gate[b], drum,
                       p->seq_vel[b]);
     }
     return n;
@@ -151,7 +155,7 @@ bool presets_parse(const char *text, preset_t *out, char *err, size_t errlen)
     memset(out, 0, sizeof(*out));
     memset(out->seq_gate, SEQ_GATE_DEFAULT, sizeof(out->seq_gate));
     out->bpm = BPM_DEFAULT;
-    out->seq_auto = SEQ_AUTO_DEFAULT;              /* rows without A/H: A */
+    out->seq_auto = SEQ_AUTO_DEFAULT;              /* rows without A/H/T: A */
     memset(out->seq_vel, SEQ_VEL_DEFAULT, sizeof(out->seq_vel));
     const char *p = text;
     while (*p) {
@@ -267,11 +271,15 @@ bool presets_parse(const char *text, preset_t *out, char *err, size_t errlen)
                 out->seq[b][i] = out->seq[b][i % tok];      /* 16 steps: play them twice */
             }
             while (isspace((unsigned char)*s)) s++;
-            if (*s == 'A' || *s == 'a' || *s == 'H' || *s == 'h') {   /* optional mode */
+            if (strchr("AaHhTt", *s) && *s) {                   /* optional mode */
+                out->seq_toggle &= ~(1u << b);
                 if (*s == 'A' || *s == 'a') {
                     out->seq_auto |= 1u << b;
                 } else {
                     out->seq_auto &= ~(1u << b);
+                    if (*s == 'T' || *s == 't') {
+                        out->seq_toggle |= 1u << b;
+                    }
                 }
                 s++;
                 while (isspace((unsigned char)*s)) s++;
@@ -319,7 +327,7 @@ bool presets_parse(const char *text, preset_t *out, char *err, size_t errlen)
             }
         }
         if (*s && *s != '#') {
-            snprintf(err, errlen, "line %d (B%d): unexpected text after VEL (7 numbers, then optionally SEQ, A/H, G%%, DR and SVEL)",
+            snprintf(err, errlen, "line %d (B%d): unexpected text after VEL (7 numbers, then optionally SEQ, A/H/T, G%%, DR and SVEL)",
                      line_no, b + 1);
             return false;
         }

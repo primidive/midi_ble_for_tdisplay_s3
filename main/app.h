@@ -15,20 +15,43 @@
  *                         hold 5 s = save the slot's edits to flash
  *   q / 1             :  previous / next preset slot (1-32; not in EDIT; drops unsaved edits)
  *   Del               :  switch view (TABLE <-> INFO)
- *   a                 :  notes as sharps (C#4) -> flats (Db4) -> numbers (61)
+ *   a                 :  notes as sharps (C#4) -> flats (Db4) -> numbers (61) (on release);
+ *                         held 1 s: performance mode on / off (see below)
  *   Aa (caps)         :  sequencer play / stop (anywhere; follower: join / leave the leader)
  *   Enter             :  sequencer sync: off -> leader -> follower
  *
  * Sequencer screen: page 1 = 32 steps of 16th notes (2 bars) per button,
  * page 2 = M, G%, DR, VEL. Reached by moving right of VEL or left of N1;
  * moving past step 32 goes to page 2, and past either end back to the table.
- *   Fn / Sym          :  move up / down   (EDIT: step - + F E ... 0 / back; mode A / H;
+ *   Fn / Sym          :  move up / down   (EDIT: step: down - + F E ... 0, up back to -; mode: down A -> H -> T, up back;
  *                         gate % +5 / -5 (5-95); DR: B -> 27 ... 87 / back; velocity +1 / -1)
  *   w / 2             :  move left / right (past either end: back to the table;
  *                        held: keeps moving along the 32 steps, stopping at 1 / 32)
  *   q / 1             :  BPM -1 / +1 (hold to repeat)
  *   A buttons play their steps by themselves; H buttons only while held (and
- *   then not as a plain chord). The sequencer keeps running outside this mode.
+ *   then not as a plain chord); a press on a T button switches its steps on /
+ *   off (also not a chord; every T button starts off and stays as it is
+ *   when the sequencer stops). The sequencer keeps
+ *   running outside this mode.
+ *
+ * Performance mode (a held 1 s; again to leave): only the pitch and the
+ * buttons' A/H/T modes can be edited. The screen shows the pitch and a 4x4
+ * grid of the buttons (1-4 bottom row ... 13-16 top row) with the mode of
+ * each button that has steps.
+ *   Fn / Sym / w / 2  :  move between the pitch and the grid squares
+ *   GPIO0             :  edit the selected pitch / mode on / off (EDIT, like
+ *                        normal mode; buttons without steps can't be edited)
+ *   EDIT, pitch       :  Fn / Sym +1 / -1 semitone, 2 / w +12 / -12
+ *   EDIT, square      :  Sym (down) A -> H -> T, Fn (up) back
+ *   q / 1             :  sequencer playing: BPM -1 / +1 (hold to repeat);
+ *                        stopped: previous / next slot (not in EDIT)
+ *   The screen shows the header (slot, BPM, repeat n/4, battery) and the pitch
+ *   (-48..+48), which moves every note of the slot in RAM, except buttons on
+ *   channel 10. GPIO14 held 5 s saves the moved notes (and the pitch starts
+ *   again from 0); leaving the mode or changing slot drops an unsaved pitch
+ *   change. Buttons behave as on the sequencer screen (H plays its steps while
+ *   held, T toggles; neither plays a plain chord), but no sequencer setting can
+ *   be changed. Playing, play / stop, sync and panic work as usual; Del does nothing.
  */
 #pragma once
 #include <stdbool.h>
@@ -51,7 +74,8 @@ typedef enum { NOTE_FMT_NUMBER, NOTE_FMT_SHARP, NOTE_FMT_FLAT, NOTE_FMT_COUNT } 
 /* Pop-up messages (Bluetooth status, saving) */
 typedef enum { BLE_MSG_NONE, BLE_MSG_CONNECTING, BLE_MSG_CONNECTED, BLE_MSG_DISCONNECTED,
                MSG_SAVED, MSG_SAVE_FAILED, MSG_NOTHING_TO_SAVE, MSG_DISCARDED,
-               MSG_USB_MIDI, MSG_SYNC_OFF, MSG_SYNC_LEADER, MSG_SYNC_FOLLOWER } ble_msg_t;
+               MSG_USB_MIDI, MSG_SYNC_OFF, MSG_SYNC_LEADER, MSG_SYNC_FOLLOWER,
+               MSG_PERF_ON, MSG_PERF_OFF } ble_msg_t;
 
 /* Sequencer sync between boards (S key) */
 typedef enum { SYNC_OFF, SYNC_LEADER, SYNC_FOLLOWER, SYNC_MODE_COUNT } sync_mode_t;
@@ -68,8 +92,16 @@ typedef struct {
     int sel_row;                 /* selected button 0-15 */
     int sel_col[VIEW_COUNT];     /* selected column, per view */
     bool edit;                   /* EDIT (true) or NAVIGATE (false) mode */
+    bool perf;                   /* performance mode (A held 1 s): no editing,
+                                    arrows change the pitch */
+    int pitch;                   /* performance mode: semitones added to every note
+                                    not on channel 10 (RAM only until saved) */
+    int perf_sel;                /* performance mode: -1 = pitch, 0-15 = button in the grid */
     note_fmt_t note_fmt;         /* note columns: numbers, sharp names or flat names */
     uint16_t held;               /* bit per play button currently held */
+    uint16_t seq_on;             /* bit per toggle (T) button switched on (not saved;
+                                    cleared by a slot change and by panic; kept
+                                    when the sequencer stops) */
     bool midi_connected;         /* host listening: MIDI is being sent */
     ble_midi_state_t ble;        /* waiting / connecting / connected */
     ble_msg_t ble_msg;           /* Bluetooth pop-up message being shown */
@@ -87,7 +119,7 @@ typedef struct {
     bool usb_connected;          /* ... and a computer is connected: MIDI goes over USB */
 } app_state_t;
 
-#define SEQ_COL_MODE NUM_STEPS        /* A/H mode column */
+#define SEQ_COL_MODE NUM_STEPS        /* A/H/T mode column */
 #define SEQ_COL_GATE (NUM_STEPS + 1)  /* gate % column */
 #define SEQ_COL_DRUM (NUM_STEPS + 2)  /* B (button notes) or drum note 27-87 */
 #define SEQ_COL_VEL  (NUM_STEPS + 3)  /* velocity of the sequencer's notes */

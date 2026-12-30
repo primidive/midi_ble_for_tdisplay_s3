@@ -156,11 +156,18 @@ static void render_header(const app_state_t *a)
         }
     }
     int right = bx;                                  /* free space ends here */
-    if (a->view != VIEW_INFO) {
-        const char *mode = a->edit ? "EDIT" : "NAV";
+    if (a->view != VIEW_INFO || a->perf) {
+        char mode[12];
+        uint16_t mode_c = a->edit ? C_EDIT : C_TITLE;
+        if (a->perf) {                               /* performance mode and its pitch */
+            snprintf(mode, sizeof(mode), "PERF");
+            mode_c = a->edit ? C_EDIT : C_HELD;      /* red while the pitch is being edited */
+        } else {
+            snprintf(mode, sizeof(mode), "%s", a->edit ? "EDIT" : "NAV");
+        }
         /* 12x16 characters so it fits beside the battery */
         right = bx - 6 - (int)strlen(mode) * TCHAR_W;
-        display_text_ex(right, 1, mode, TW_NUM, TW_DEN, 2, a->edit ? C_EDIT : C_TITLE);
+        display_text_ex(right, 1, mode, TW_NUM, TW_DEN, 2, mode_c);
     }
     /* Song title (or INFO) between the Bluetooth square and NAV/EDIT,
      * cut to the space available */
@@ -183,7 +190,7 @@ static void render_header(const app_state_t *a)
     uint16_t title_c = C_TITLE;
     if (a->view == VIEW_INFO) {
         snprintf(buf, sizeof(buf), "INFO");
-    } else if (a->seq_mode) {                        /* sequencer: tempo and repeat 1-4 */
+    } else if (a->seq_mode || a->perf) {             /* sequencer / performance: tempo and repeat 1-4 */
         int bpm = (a->sync_mode == SYNC_FOLLOWER && a->sync_leader) ? a->sync_bpm : a->preset.bpm;
         snprintf(buf, sizeof(buf), "%dBPM %d/4", bpm, a->seq_pass + 1);
         title_c = a->seq_playing ? C_TEXT : C_TITLE;     /* green while running */
@@ -199,7 +206,7 @@ static void render_header(const app_state_t *a)
 /* Sequencer view, two pages:
  *   page 1: the 32 steps of each button (8x16 font, 8 px apart, a gap after
  *           every beat and a wider one between the bars), labelled by beat
- *   page 2: M (A/H), G% (gate), DR (B or drum note) and VEL in the table font
+ *   page 2: M (A/H/T), G% (gate), DR (B or drum note) and VEL in the table font
  * While it plays, the first column of the beat being played lights up. */
 #define C_BEAT      DISPLAY_RGB(120, 95, 0)
 #define STEP_W      8
@@ -261,7 +268,9 @@ static void render_seq(const app_state_t *a)
             display_fill_rect(BTN_X, y - 1, BTN_CHARS * TCHAR_W + 2, ROW_H, C_HELD);
             T_TEXT(BTN_X + 1, y, num, C_BG);
         } else {
-            T_TEXT(BTN_X + 1, y, num, C_DIM);
+            /* a toggle (T) button that is switched on: green number */
+            bool tog_on = (a->preset.seq_toggle & a->seq_on) & (1u << b);
+            T_TEXT(BTN_X + 1, y, num, tog_on ? C_TEXT : C_DIM);
         }
 
         const int c0 = steps_page ? 0 : NUM_STEPS, c1 = steps_page ? NUM_STEPS : SEQ_COLS;
@@ -275,9 +284,11 @@ static void render_seq(const app_state_t *a)
                 buf[1] = 0;
             } else if (c == SEQ_COL_MODE) {
                 bool aut = a->preset.seq_auto & (1u << b);
-                buf[0] = aut ? 'A' : 'H';
+                bool tog = a->preset.seq_toggle & (1u << b);
+                buf[0] = tog ? 'T' : aut ? 'A' : 'H';
                 buf[1] = 0;
-                color = aut ? C_TITLE : C_WARN;
+                color = tog ? ((a->seq_on & (1u << b)) ? C_TEXT : C_DIM)   /* T: on (green) / off */
+                            : aut ? C_TITLE : C_WARN;
             } else if (c == SEQ_COL_GATE) {
                 snprintf(buf, sizeof(buf), "%2d", a->preset.seq_gate[b]);   /* 5-95, right-justified */
                 color = C_TEXT;
@@ -430,6 +441,8 @@ static void render_ble_msg(const app_state_t *a)
     case MSG_SYNC_LEADER:      line1 = "Sync";       line2 = "leader";          color = C_TITLE;  break;
     case MSG_SYNC_FOLLOWER:    line1 = "Sync";       line2 = "follower";        color = C_TEXT;   break;
     case MSG_DISCARDED:        line1 = "Edits";      line2 = "discarded";       color = C_WARN;   break;
+    case MSG_PERF_ON:          line1 = "Performance"; line2 = "mode";           color = C_HELD;   break;
+    case MSG_PERF_OFF:         line1 = "Normal";     line2 = "mode";            color = C_TITLE;  break;
     default: return;
     }
     const int w = 240, h = 62, x = (DISPLAY_W - w) / 2, y = (DISPLAY_H - h) / 2;
@@ -454,12 +467,119 @@ static void take_snapshot(void)
     ui_unlock();
 }
 
+/* A frame of 2 px lines */
+static void frame(int x, int y, int w, int h, uint16_t c)
+{
+    display_fill_rect(x, y, w, 2, c);
+    display_fill_rect(x, y + h - 2, w, 2, c);
+    display_fill_rect(x, y, 2, h, c);
+    display_fill_rect(x + w - 2, y, 2, h, c);
+}
+
+/* Performance mode, below the header: the pitch on the left and a 4x4 grid
+ * of the buttons on the right (1-4 bottom row ... 13-16 top row), showing
+ * the A/H/T mode of each button with steps. The selection has a frame:
+ * blue in NAV, red in EDIT. */
+static void render_perf(const app_state_t *a)
+{
+    char buf[8];
+    const uint16_t sel_c = a->edit ? C_EDIT : C_NAV;
+
+    const int pw = 168;                              /* left part: name, pitch, beats */
+
+    /* song name: 8x16 characters (21 per line), up to 2 lines, broken at a
+     * space where possible */
+    {
+        const int per_line = pw / 8;
+        const char *t = a->preset.title;
+        int len = (int)strlen(t);
+        for (int line = 0, y = 24; line < 2 && len > 0; line++, y += 18) {
+            int n = len;
+            if (n > per_line) {
+                n = per_line;
+                if (line == 0) {
+                    for (int k = per_line; k > per_line / 2; k--) {
+                        if (t[k] == ' ') {
+                            n = k;                   /* break at the last space */
+                            break;
+                        }
+                    }
+                }
+            }
+            char ln[24];
+            snprintf(ln, sizeof(ln), "%.*s", n, t);
+            display_text_ex((pw - n * 8) / 2, y, ln, 1, 1, 2, C_TITLE);
+            t += n;
+            len -= n;
+            while (*t == ' ') {
+                t++;
+                len--;
+            }
+        }
+    }
+
+    /* pitch: small label, 3x digits (24 px) */
+    display_text((pw - 5 * 8) / 2, 66, "PITCH", 1, C_DIM);
+    snprintf(buf, sizeof(buf), a->pitch ? "%+d" : "0", a->pitch);
+    display_text((pw - (int)strlen(buf) * 24) / 2, 80, buf, 3, a->pitch ? C_HELD : C_WHITE);
+    if (a->perf_sel < 0) {
+        frame((pw - 88) / 2, 76, 88, 32, sel_c);
+    }
+
+    /* beats 1 2 3 4 1 2 3 4 (2 bars) as squares under the pitch; the beat
+     * being played is lit while the sequencer runs */
+    const int bw = 18, bh = 18, bgap = 2, bar_gap = 6, by = 118;
+    int bx = (pw - (8 * bw + 6 * bgap + bar_gap)) / 2;
+    for (int i = 0; i < 8; i++) {
+        const bool lit = a->seq_playing && a->seq_beat == i;
+        char d[2] = {(char)('1' + i % 4), 0};
+        display_fill_rect(bx, by, bw, bh, lit ? C_TEXT : DISPLAY_RGB(25, 25, 35));
+        display_text(bx + (bw - 16) / 2 + 1, by + (bh - 16) / 2, d, 2, lit ? C_BG : C_DIM);
+        bx += bw + (i == 3 ? bar_gap : bgap);
+    }
+
+    /* grid */
+    const int sq = 29, gap = 3, gx = DISPLAY_W - 4 * sq - 3 * gap - 10, gy = 24;
+    for (int b = 0; b < NUM_BUTTONS; b++) {
+        const int row = 3 - b / 4, col = b % 4;      /* row 0 = top = buttons 13-16 */
+        const int x = gx + col * (sq + gap), y = gy + row * (sq + gap);
+        const uint16_t bit = 1u << b;
+        bool steps = false;
+        for (int i = 0; i < NUM_STEPS && !steps; i++) {
+            steps = a->preset.seq[b][i] & SEQ_PASS_MASK;
+        }
+        display_fill_rect(x, y, sq, sq, (a->held & bit) ? C_BLE_OFF : DISPLAY_RGB(25, 25, 35));
+        if (steps) {
+            bool tog = a->preset.seq_toggle & bit, aut = a->preset.seq_auto & bit;
+            char m[2] = {tog ? 'T' : aut ? 'A' : 'H', 0};
+            uint16_t c = tog ? ((a->seq_on & bit) ? C_TEXT : C_DIM) : aut ? C_TITLE : C_WARN;
+            display_text(x + (sq - 16) / 2, y + (sq - 16) / 2, m, 2, c);
+        }
+        if (a->perf_sel == b) {
+            frame(x - 2, y - 2, sq + 4, sq + 4, sel_c);
+        }
+    }
+
+    const char *hint;
+    if (a->perf_sel < 0) {
+        hint = a->edit ? DISPLAY_ARROW_UP "/" DISPLAY_ARROW_DOWN " +1/-1   "
+                         DISPLAY_ARROW_LEFT "/" DISPLAY_ARROW_RIGHT " -12/+12   E: done"
+                       : "E: edit pitch   hold #: exit";
+    } else {
+        hint = a->edit ? DISPLAY_ARROW_UP "/" DISPLAY_ARROW_DOWN " A/H/T   E: done"
+                       : "E: edit mode   hold #: exit";
+    }
+    display_text_centered(DISPLAY_H - 12, hint, 1, C_DIM);
+}
+
 static void render(void)
 {
     const app_state_t *a = &s_snap.app;
     display_fill(C_BG);
     render_header(a);
-    if (a->view == VIEW_INFO) {
+    if (a->perf) {
+        render_perf(a);
+    } else if (a->view == VIEW_INFO) {
         render_info(a);
     } else {
         if (a->seq_mode) {

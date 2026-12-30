@@ -135,12 +135,29 @@ void display_fill_rect(int x, int y, int w, int h, uint16_t color)
     }
 }
 
-static void draw_char(int x, int y, char c, int scale, uint16_t color)
+/* Extra glyphs on control codes (see DISPLAY_ARROW_* in display.h);
+ * bit 0 = leftmost column, like font8x8 */
+static const uint8_t s_arrows[4][8] = {
+    {0x08, 0x1C, 0x3E, 0x08, 0x08, 0x08, 0x08, 0x00},   /* \x01 up */
+    {0x08, 0x08, 0x08, 0x08, 0x3E, 0x1C, 0x08, 0x00},   /* \x02 down */
+    {0x00, 0x04, 0x06, 0x7F, 0x06, 0x04, 0x00, 0x00},   /* \x03 left */
+    {0x00, 0x10, 0x30, 0x7F, 0x30, 0x10, 0x00, 0x00},   /* \x04 right */
+};
+
+static const uint8_t *glyph(char c)
 {
+    if (c >= 1 && c <= 4) {
+        return s_arrows[c - 1];
+    }
     if (c < FONT8X8_FIRST || c > FONT8X8_LAST) {
         c = '?';
     }
-    const uint8_t *rows = font8x8[c - FONT8X8_FIRST];
+    return font8x8[c - FONT8X8_FIRST];
+}
+
+static void draw_char(int x, int y, char c, int scale, uint16_t color)
+{
+    const uint8_t *rows = glyph(c);
     for (int row = 0; row < 8; row++) {
         for (int col = 0; col < 8; col++) {
             if (rows[row] & (1 << col)) {
@@ -161,11 +178,7 @@ void display_text_ex(int x, int y, const char *s, int wnum, int wden, int hscale
 {
     const int cw = 8 * wnum / wden;                     /* output character width */
     for (; *s; s++, x += cw) {
-        char c = *s;
-        if (c < FONT8X8_FIRST || c > FONT8X8_LAST) {
-            c = '?';
-        }
-        const uint8_t *rows = font8x8[c - FONT8X8_FIRST];
+        const uint8_t *rows = glyph(*s);
         for (int row = 0; row < 8; row++) {
             for (int ox = 0; ox < cw; ox++) {
                 if (rows[row] & (1 << (ox * wden / wnum))) {   /* nearest source column */

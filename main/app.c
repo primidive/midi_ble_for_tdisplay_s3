@@ -15,7 +15,8 @@ static const char *TAG = "app";
 
 /* ---- Events from other tasks ---- */
 typedef enum { EVT_KEY, EVT_MIDI_STATUS, EVT_MSG_TIMEOUT, EVT_SLOT_FILE,
-               EVT_SEQ_TICK, EVT_SEQ_GATE, EVT_USB_STATUS, EVT_SYNC_RX, EVT_SYNC_HB } evt_type_t;
+               EVT_SEQ_TICK, EVT_SEQ_GATE, EVT_USB_STATUS, EVT_SYNC_RX, EVT_SYNC_HB,
+               EVT_A_HOLD } evt_type_t;
 typedef struct {
     evt_type_t type;
     uint8_t key;
@@ -30,6 +31,7 @@ typedef struct {
 static QueueHandle_t s_queue;
 static app_state_t s;
 static esp_timer_handle_t s_msg_timer;     /* hides the Bluetooth pop-up */
+static esp_timer_handle_t s_a_timer;       /* A key held long enough: performance mode */
 static esp_timer_handle_t s_seq_timer;     /* sequencer: one tick per step */
 static esp_timer_handle_t s_gate_timer;    /* sequencer: next early note-off (gate < 100 %) */
 static esp_timer_handle_t s_sync_timer;    /* sync heartbeat / leader timeout check */
@@ -172,13 +174,69 @@ static bool seq_auto(int b)
     return s.preset.seq_auto & (1u << b);
 }
 
-/* On the sequencer screen, a held-mode (H) button with steps doesn't play
- * its chord directly: holding it lets its steps sound while the sequencer
- * runs, and does nothing while it's stopped. On the normal (NAV/EDIT)
- * screen every button always plays its chord. */
+/* Sequencer-screen behaviour (H buttons play while held, T buttons toggle,
+ * neither plays a plain chord): on the sequencer screen and in performance mode */
+static bool seq_screen(void)
+{
+    return s.seq_mode || s.perf;
+}
+
+static bool seq_toggle(int b)
+{
+    return s.preset.seq_toggle & (1u << b);
+}
+
+/* Hold mode (H): neither A nor T */
+static bool seq_hold(int b)
+{
+    return !seq_auto(b) && !seq_toggle(b);
+}
+
+/* Does button b's sequencer row play right now (if its step is on)? */
+static bool seq_row_plays(int b)
+{
+    uint16_t bit = 1u << b;
+    if (seq_auto(b)) return true;
+    if (seq_toggle(b)) return s.seq_on & bit;
+    return seq_screen() && (s.held & bit);
+}
+
+/* Stop the note button b's sequencer row is sounding now */
+static void seq_row_silence(int b)
+{
+    voice_off(&s_seqv[b]);
+    s_off_at[b] = 0;
+}
+
+/* Button b's mode, one step along A -> H -> T (dir +1, Sym / down) or back
+ * (dir -1, Fn / up); stops at either end. Returns true if it changed. */
+static bool seq_change_mode(int b, int dir)
+{
+    uint16_t bit = 1u << b;
+    int m = seq_auto(b) ? 0 : seq_toggle(b) ? 2 : 1;
+    int nm = m + dir;
+    nm = nm < 0 ? 0 : nm > 2 ? 2 : nm;
+    if (nm == m) {
+        return false;
+    }
+    s.preset.seq_auto = nm == 0 ? (s.preset.seq_auto | bit) : (s.preset.seq_auto & ~bit);
+    s.preset.seq_toggle = nm == 2 ? (s.preset.seq_toggle | bit) : (s.preset.seq_toggle & ~bit);
+    s.seq_on &= ~bit;                           /* a new T button starts off */
+    s.dirty = true;
+    if (!seq_row_plays(b)) {
+        seq_row_silence(b);                     /* now H and not held, or T and off */
+    }
+    return true;
+}
+
+/* On the sequencer screen, a hold (H) or toggle (T) button with steps
+ * doesn't play its chord directly: holding an H button lets its steps sound
+ * while the sequencer runs; pressing a T button switches its steps on / off.
+ * The same in performance mode. On the normal (NAV/EDIT) screen every
+ * button always plays its chord. */
 static bool seq_gated(int b)
 {
-    return s.seq_mode && !seq_auto(b) && seq_has_steps(b);
+    return seq_screen() && !seq_auto(b) && seq_has_steps(b);
 }
 
 static void button_down(int b)
@@ -189,6 +247,11 @@ static void button_down(int b)
     s.held |= 1u << b;
     if (!seq_gated(b)) {
         voice_on(&s_live[b], b);
+    } else if (seq_toggle(b)) {
+        s.seq_on ^= 1u << b;                    /* T button: steps on / off */
+        if (!(s.seq_on & (1u << b))) {
+            seq_row_silence(b);
+        }
     }
 }
 
@@ -199,7 +262,7 @@ static void button_up(int b)
     }
     s.held &= ~(1u << b);
     voice_off(&s_live[b]);
-    if (!seq_auto(b)) {
+    if (seq_hold(b)) {
         voice_off(&s_seqv[b]);                  /* H button released: its step stops */
     }
 }
@@ -295,8 +358,7 @@ static void seq_tick(void)
         s_off_at[b] = 0;
     }
     for (int b = 0; b < NUM_BUTTONS; b++) {
-        if (seq_step_plays(s.preset.seq[b][s_seq_step], s.seq_pass) &&
-            (seq_auto(b) || (s.seq_mode && (s.held & (1u << b))))) {
+        if (seq_step_plays(s.preset.seq[b][s_seq_step], s.seq_pass) && seq_row_plays(b)) {
             if (s.preset.seq_drum[b]) {            /* sequencer notes: their own velocity */
                 voice_on_drum(&s_seqv[b], s.preset.seq_drum[b], s.preset.seq_vel[b]);
             } else {
@@ -535,10 +597,10 @@ static bool handle_seq_key(uint8_t key, bool repeat)
         if (s.edit) {
             const bool on = (key == CARDKB_KEY_FN);
             if (s.seq_col < NUM_STEPS) {
-                /* up: - -> + -> F -> E ... -> 0;  down: back towards - */
+                /* - is the top: down goes - -> + -> F -> E ... -> 0, up goes back */
                 uint8_t *step = &s.preset.seq[b][s.seq_col];
                 int idx = *step == SEQ_OFF ? 0 : *step == SEQ_ON ? 1 : 2 + (15 - (*step & SEQ_PASS_MASK));
-                idx += on ? 1 : -1;
+                idx += on ? -1 : 1;
                 idx = idx < 0 ? 0 : idx > 17 ? 17 : idx;
                 uint8_t v = idx == 0 ? SEQ_OFF : idx == 1 ? SEQ_ON : (SEQ_HEX | (15 - (idx - 2)));
                 if (v != *step) {
@@ -572,15 +634,7 @@ static bool handle_seq_key(uint8_t key, bool repeat)
                     s.dirty = true;
                 }
             } else {
-                uint16_t bit = 1u << b;
-                uint16_t v = on ? (s.preset.seq_auto | bit) : (s.preset.seq_auto & ~bit);
-                if (v != s.preset.seq_auto) {
-                    s.preset.seq_auto = v;
-                    s.dirty = true;
-                    if (!on && !(s.held & bit)) {
-                        voice_off(&s_seqv[b]);  /* now H and not held: stop its step */
-                    }
-                }
+                seq_change_mode(b, on ? -1 : 1);
             }
         } else {
             s.sel_row = (s.sel_row + (key == CARDKB_KEY_FN ? NUM_BUTTONS - 1 : 1)) % NUM_BUTTONS;
@@ -626,6 +680,169 @@ static void show_msg(ble_msg_t m)
     esp_timer_start_once(s_msg_timer, BLE_MSG_SHOW_MS * 1000);
 }
 
+/* ---- Performance mode ----
+ * A held for 1 s switches it on / off. Nothing can be edited but the pitch
+ * and the buttons' A/H/T modes (4x4 grid): the arrows move between them, and
+ * with GPIO0 (EDIT, as in normal mode) they change the selected one. The pitch which transposes every note of the slot in RAM (not
+ * buttons on channel 10). Leaving the mode puts the notes back unless
+ * they were saved (GPIO14 held 5 s). */
+#define A_HOLD_MS   1000
+#define PITCH_MAX   48
+static bool s_a_down, s_a_long;                   /* A key held / its long press used */
+static uint8_t s_perf_base[4][NUM_BUTTONS];       /* the notes at pitch 0 */
+static bool s_perf_base_dirty;                    /* s.dirty at pitch 0 */
+static int s_perf_grid_row;                       /* grid row to return to from the pitch */
+static void load_slot(int slot);
+
+/* The current notes become pitch 0 (entering the mode, slot loaded, saved) */
+static void perf_rebase(void)
+{
+    memcpy(s_perf_base, &s.preset.v[P_NOTE0], sizeof(s_perf_base));
+    s_perf_base_dirty = s.dirty;
+    s.pitch = 0;
+}
+
+/* A note moved by `pitch` semitones; folded back by octaves to stay in range */
+static uint8_t transpose(uint8_t note, int pitch)
+{
+    if (note < NOTE_MIN) {
+        return note;                              /* no note */
+    }
+    int v = note + pitch;
+    while (v > NOTE_MAX) v -= 12;
+    while (v < NOTE_MIN) v += 12;
+    return (uint8_t)v;
+}
+
+/* Set the notes from the pitch-0 notes and s.pitch. Buttons being held
+ * are re-struck at once with the new notes. */
+static void perf_apply(void)
+{
+    uint16_t restrike = 0;
+    for (int b = 0; b < NUM_BUTTONS; b++) {
+        if (s_live[b].on) {
+            voice_off(&s_live[b]);
+            restrike |= 1u << b;
+        }
+    }
+    for (int b = 0; b < NUM_BUTTONS; b++) {
+        if (button_channel(b) == DRUM_CHANNEL) {
+            continue;                             /* drums keep their notes */
+        }
+        for (int k = 0; k < 4; k++) {
+            s.preset.v[P_NOTE0 + k][b] = transpose(s_perf_base[k][b], s.pitch);
+        }
+    }
+    s.dirty = s_perf_base_dirty || s.pitch != 0;
+    for (int b = 0; b < NUM_BUTTONS; b++) {
+        if (restrike & (1u << b)) {
+            voice_on(&s_live[b], b);
+        }
+    }
+}
+
+static void perf_set_pitch(int p)
+{
+    p = p < -PITCH_MAX ? -PITCH_MAX : p > PITCH_MAX ? PITCH_MAX : p;
+    if (p != s.pitch) {
+        s.pitch = p;
+        perf_apply();
+    }
+}
+
+static void perf_toggle(void)
+{
+    if (!s.perf) {
+        s.perf = true;
+        s.edit = false;                           /* no editing in performance mode */
+        s.view = VIEW_TABLE;                      /* its own screen; no INFO */
+        s.perf_sel = -1;                          /* the pitch is selected */
+        s_perf_grid_row = 0;
+        s_patch_group_row = -1;
+        perf_rebase();
+        show_msg(MSG_PERF_ON);
+    } else {
+        perf_set_pitch(0);                        /* unsaved pitch change: dropped */
+        s.perf = false;
+        s.edit = false;                           /* back in NAV */
+        for (int b = 0; b < NUM_BUTTONS; b++) {
+            if (!seq_row_plays(b)) {
+                seq_row_silence(b);               /* H button no longer gated by a hold */
+            }
+        }
+        show_msg(MSG_PERF_OFF);
+    }
+}
+
+/* Keys in performance mode; returns true if the key was handled here */
+static bool handle_perf_key(uint8_t key, bool repeat)
+{
+    switch (key) {
+    case CARDKB_KEY_FN:                                 /* up */
+    case CARDKB_KEY_SYM:                                /* down */
+    case CARDKB_KEY_W:                                  /* left */
+    case CARDKB_KEY_2: {                                /* right */
+        if (repeat) return true;
+        const bool up = key == CARDKB_KEY_FN, down = key == CARDKB_KEY_SYM;
+        const bool left = key == CARDKB_KEY_W, right = key == CARDKB_KEY_2;
+        int sel = s.perf_sel;
+        if (s.edit) {
+            if (sel < 0) {                              /* pitch: +1 / -1, +12 / -12 */
+                perf_set_pitch(s.pitch + (up ? 1 : down ? -1 : right ? 12 : -12));
+            } else if (up || down) {                    /* button: A -> H -> T (down) / back */
+                if (seq_change_mode(sel, down ? 1 : -1)) {
+                    s_perf_base_dirty = true;           /* kept when the pitch changes */
+                }
+            }
+            return true;
+        }
+        /* NAV: move between the pitch and the 4x4 grid (buttons 1-4 at the
+         * bottom, 13-16 at the top) */
+        if (sel < 0) {
+            if (right) sel = s_perf_grid_row * 4;       /* into the grid, left column */
+        } else {
+            int row = sel / 4, col = sel % 4;           /* row 0 = buttons 1-4 (bottom) */
+            if (up && row < 3) row++;
+            if (down && row > 0) row--;
+            if (right && col < 3) col++;
+            if (left) {
+                if (col > 0) {
+                    col--;
+                } else {
+                    s_perf_grid_row = row;              /* back to the pitch */
+                    s.perf_sel = -1;
+                    return true;
+                }
+            }
+            sel = row * 4 + col;
+        }
+        s.perf_sel = sel;
+        return true;
+    }
+    case CARDKB_KEY_Q:                                  /* sequencer playing: BPM - / + */
+    case CARDKB_KEY_1:                                  /* (hold to repeat); stopped: slot - / + */
+        if (s.seq_playing) {
+            int bpm = s.preset.bpm;
+            set_bpm(bpm + (key == CARDKB_KEY_1 ? 1 : -1));
+            if (s.preset.bpm != bpm) {
+                s_perf_base_dirty = true;               /* kept when the pitch changes */
+            }
+            return true;
+        }
+        if (!repeat && !s.edit) load_slot((s.slot + (key == CARDKB_KEY_1 ? 1 : NUM_SLOTS - 1)) % NUM_SLOTS);
+        return true;
+    case APP_KEY_GPIO0:                                 /* edit the pitch / the button's mode */
+        if (!repeat && (s.edit || s.perf_sel < 0 || seq_has_steps(s.perf_sel))) {
+            s.edit = !s.edit;                           /* (buttons without steps: no mode) */
+        }
+        return true;
+    case CARDKB_KEY_DEL:                                /* no INFO screen */
+        return true;
+    default:
+        return false;                                   /* GPIO14: as usual */
+    }
+}
+
 /* Edits live only in RAM until GPIO14 is held for 5 s */
 static void save_to_flash(void)
 {
@@ -633,6 +850,9 @@ static void save_to_flash(void)
         show_msg(MSG_NOTHING_TO_SAVE);
     } else if (presets_save(s.slot, &s.preset)) {
         s.dirty = false;
+        if (s.perf) {
+            perf_rebase();                      /* the saved notes are the new pitch 0 */
+        }
         show_msg(MSG_SAVED);
     } else {
         show_msg(MSG_SAVE_FAILED);
@@ -656,11 +876,15 @@ static void load_slot(int slot)
     bool discarded = s.dirty;               /* unsaved edits are dropped */
     s_patch_group_row = -1;
     all_notes_off();
+    s.seq_on = 0;                           /* toggle buttons start off in every slot */
     s.slot = slot;
     load_preset();
     presets_set_last_slot(slot);
     out_slot_sounds();
     s.dirty = false;
+    if (s.perf) {
+        perf_rebase();                      /* a new slot starts at pitch 0 */
+    }
     if (discarded) {
         show_msg(MSG_DISCARDED);
     }
@@ -764,6 +988,21 @@ static void handle_key(uint8_t key, cardkb_event_t ev)
             return;
         }
     }
+    if (key == CARDKB_KEY_A) {          /* short press: note names; held 1 s: performance mode */
+        if (ev == CARDKB_PRESS) {
+            s_a_down = true;
+            s_a_long = false;
+            esp_timer_stop(s_a_timer);
+            esp_timer_start_once(s_a_timer, A_HOLD_MS * 1000);
+        } else if (ev == CARDKB_RELEASE) {
+            esp_timer_stop(s_a_timer);
+            if (s_a_down && !s_a_long) {
+                s.note_fmt = (s.note_fmt + 1) % NOTE_FMT_COUNT;   /* 60 -> C4 -> C4 (flats) */
+            }
+            s_a_down = false;
+        }
+        return;
+    }
     if (ev == CARDKB_RELEASE) {
         return;
     }
@@ -787,7 +1026,11 @@ static void handle_key(uint8_t key, cardkb_event_t ev)
         if (!repeat) set_sync_mode((s.sync_mode + 1) % SYNC_MODE_COUNT);
         return;
     }
-    if (s.seq_mode && handle_seq_key(key, repeat)) {
+    if (s.perf) {
+        if (handle_perf_key(key, repeat)) {
+            return;
+        }
+    } else if (s.seq_mode && handle_seq_key(key, repeat)) {
         return;
     }
     const int cols = app_view_cols(s.view);
@@ -836,9 +1079,6 @@ static void handle_key(uint8_t key, cardkb_event_t ev)
         if (repeat || s.edit) break;                    /* no slot changes while editing */
         load_slot((s.slot + (key == CARDKB_KEY_1 ? 1 : NUM_SLOTS - 1)) % NUM_SLOTS);
         break;
-    case CARDKB_KEY_A:                                  /* note names / numbers */
-        if (!repeat) s.note_fmt = (s.note_fmt + 1) % NOTE_FMT_COUNT;   /* 60 -> C4 -> C4 (flats) */
-        break;
     case APP_KEY_GPIO14:                                /* panic: also stops the sequencer */
         if (!repeat) {
             if (s.sync_mode == SYNC_FOLLOWER && s.sync_leader) {
@@ -846,6 +1086,7 @@ static void handle_key(uint8_t key, cardkb_event_t ev)
             }
             seq_stop();
             all_notes_off();
+            s.seq_on = 0;                           /* toggle buttons off too */
         }
         break;
     case APP_KEY_GPIO14_HOLD:                           /* held 5 s: write edits to flash */
@@ -914,6 +1155,14 @@ static void app_task(void *arg)
                 load_preset();
                 s.dirty = false;
                 out_slot_sounds();
+                if (s.perf) {
+                    perf_rebase();
+                }
+            }
+        } else if (e.type == EVT_A_HOLD) {
+            if (s_a_down && !s_a_long) {        /* A still held after 1 s */
+                s_a_long = true;
+                perf_toggle();
             }
         } else if (e.type == EVT_SEQ_TICK) {
             if (s.seq_playing) {
@@ -1029,6 +1278,12 @@ void app_sync_start(void)
     }
 }
 
+static void on_a_timer(void *arg)
+{
+    app_evt_t e = {.type = EVT_A_HOLD};
+    xQueueSend(s_queue, &e, 0);
+}
+
 static void on_gate_timer(void *arg)
 {
     app_evt_t e = {.type = EVT_SEQ_GATE};
@@ -1065,6 +1320,8 @@ void app_start(bool usb_midi)
     ESP_ERROR_CHECK(esp_timer_create(&seq_args, &s_seq_timer));
     const esp_timer_create_args_t gate_args = {.callback = on_gate_timer, .name = "gate"};
     ESP_ERROR_CHECK(esp_timer_create(&gate_args, &s_gate_timer));
+    const esp_timer_create_args_t a_args = {.callback = on_a_timer, .name = "a_hold"};
+    ESP_ERROR_CHECK(esp_timer_create(&a_args, &s_a_timer));
     const esp_timer_create_args_t sync_args = {.callback = on_sync_timer, .name = "sync"};
     ESP_ERROR_CHECK(esp_timer_create(&sync_args, &s_sync_timer));
 

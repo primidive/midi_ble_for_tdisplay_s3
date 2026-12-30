@@ -17,6 +17,12 @@
 void display_init(void);
 void display_fill(uint16_t color);
 void display_fill_rect(int x, int y, int w, int h, uint16_t color);
+/* Arrow characters for display_text / display_text_ex strings */
+#define DISPLAY_ARROW_UP    "\x01"
+#define DISPLAY_ARROW_DOWN  "\x02"
+#define DISPLAY_ARROW_LEFT  "\x03"
+#define DISPLAY_ARROW_RIGHT "\x04"
+
 void display_text(int x, int y, const char *s, int scale, uint16_t color);
 /* Text with separate horizontal (wnum/wden) and vertical (hscale) scaling,
  * e.g. 3/2 x 2 gives 12x16-pixel characters. */

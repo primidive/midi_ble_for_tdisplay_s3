@@ -20,9 +20,10 @@ device or in a web browser.
   velocity for each button
 - **32 preset slots** with song titles, stored as text files on the board
 - **32-step sequencer** (2 bars) per slot: steps that play on chosen repeats of an
-  8-bar loop, auto-play or hold-to-play per button, gate length, drum notes on
+  8-bar loop, auto-play, hold-to-play or press-to-toggle per button, gate length, drum notes on
   channel 10, sequencer velocity and a tempo for each song
 - **Sync two boards' sequencers** over Wi-Fi (ESP-NOW): one leads, the others follow
+- **Performance mode**: no editing, transpose the whole slot with the arrow keys
 - **Edit on the device** (values change in RAM; save to flash when you're happy)
   or **in a browser** at `http://tdisplay-s3.local/presets`
 - **Wi-Fi firmware updates** (OTA) with automatic rollback if an update fails
@@ -96,6 +97,7 @@ Requires [ESP-IDF](https://docs.espressif.com/projects/esp-idf/) **v6.1** (targe
 | **GPIO14** hold 5 s | **Save the slot's edits to flash** | |
 | **Del** | Switch between the table and the INFO screen | |
 | **A** | Note display: sharps (C#4) → flats (Db4) → numbers (61) | |
+| **A** hold 1 s | **Performance mode** on / off (see below) | |
 | **Aa** (caps) | **Sequencer play / stop** (from any screen) | |
 | **Enter** | Sequencer sync: off → leader → follower (see [Syncing two boards](#syncing-two-boards)) | |
 
@@ -114,6 +116,57 @@ plays one patch at a time.
 
 In navigate mode, moving **right of VEL** or **left of N1** opens the
 sequencer screen (see below); moving past its other end brings you back.
+
+### Performance mode
+
+Hold **A** for 1 second to enter performance mode, and hold it again to
+leave. The screen keeps its top row (slot, tempo, repeat `n/4`, a yellow
+`PERF` and the battery). Below it are the **song name** and the **pitch** on
+the left and a 4×4 grid of the buttons on the right, laid out like this:
+
+```
+13 14 15 16
+ 9 10 11 12
+ 5  6  7  8
+ 1  2  3  4
+```
+
+Under the pitch, eight squares numbered `1 2 3 4 1 2 3 4` show the two bars of
+the pattern; while the sequencer plays, the current beat is lit in green.
+
+A square shows the button's sequencer mode (`A`, `H` or `T`; a green `T` is
+switched on) if the button has any steps, and is blank otherwise. A held
+button's square lights up.
+
+Nothing can be edited in this mode except the pitch and the modes. The arrow
+keys move a blue frame between the pitch and the squares (right from the
+pitch goes into the grid, left from its left column goes back). As in normal
+mode, press **GPIO0** to edit the selected item (`PERF` and the frame turn
+red) and again to stop. The bottom row shows the keys, with GPIO0 as `E`.
+
+| Key | Navigate | Edit the pitch | Edit a square |
+|---|---|---|---|
+| **GPIO0** button | Start editing (not a square without steps) | Stop editing | Stop editing |
+| **Fn / Sym** (↑ ↓) | Move up / down in the grid | Pitch +1 / −1 semitone | Sym: `A` → `H` → `T`; Fn: back |
+| **W / 2** (← →) | Move left / right | Pitch −12 / +12 (an octave) | – |
+| **Q / 1** | Sequencer playing: tempo −1 / +1 BPM (hold to repeat). Stopped: previous / next slot | Same tempo change while playing | Same tempo change while playing |
+| **GPIO14** hold 5 s | Save to flash | Same | Same |
+
+- The pitch starts at 0 and goes from −48 to +48.
+- It moves every note in the slot straight away, including held buttons and
+  the sequencer's steps. Buttons on channel 10 (drums) and DR drum notes
+  don't move. A note that would go past 21–108 is moved back by an octave.
+- The change is in RAM only. Leaving performance mode or changing slot puts
+  the notes back, unless you saved them with **GPIO14** held 5 s. After a
+  save, the saved notes become the new pitch 0.
+- Mode changes are ordinary edits: they stay in RAM when you leave
+  performance mode (`*` after the slot number) until you save them or change slot.
+- For the sequencer, buttons behave as on the sequencer screen: an `H` button
+  plays its steps while held, a `T` button toggles, and neither plays a plain
+  chord. Apart from the modes in the grid and the tempo (Q / 1 while
+  playing), no sequencer setting (steps, gate…) can be changed. A tempo
+  change is an ordinary edit, saved with GPIO14 held 5 s.
+- Play / stop, sync and panic work as usual; Del does nothing.
 
 ## Sequencer
 
@@ -140,8 +193,8 @@ of N1 on the table) gets there:
 
 | Column | Meaning | Edit (Fn / Sym) |
 |---|---|---|
-| Steps 1–32 | `+` play every time, `-` never, or a hex digit `0`–`F` (see below) | `-` → `+` → `F` → `E` … → `0`, and back |
-| **M** | `A` plays by itself while the sequencer runs; `H` plays only while the button is held | A / H |
+| Steps 1–32 | `+` play every time, `-` never, or a hex digit `0`–`F` (see below) | Sym (down): `-` → `+` → `F` → `E` … → `0`; Fn (up) goes back to `-` |
+| **M** | `A` plays by itself while the sequencer runs; `H` plays only while the button is held; `T` a press switches it on / off (green `T` = on) | Sym (down): `A` → `H` → `T`; Fn (up) goes back |
 | **G%** | Gate: how much of each step the notes sound, 5–95 % | ±5 |
 | **DR** | `B` = the button's chord, or a drum note 27–87 sent on channel 10 | B → 27 … 87, and back |
 | **VEL** | Velocity of the sequencer's notes, 0–127 (separate from the button's VEL) | ±1 |
@@ -175,7 +228,15 @@ times the step plays, one bit per time: 8 = 1st, 4 = 2nd, 2 = 3rd, 1 = 4th.
   the pattern and tempo straight away.
 - On the sequencer screen, an `H` button with steps is silent unless the
   sequencer is running. On the table screen every button always plays its chord.
-- **GPIO14** (panic) stops the sequencer and silences all notes.
+- **Toggle (`T`) buttons:** on the sequencer screen, a press switches the
+  button's steps on or off (it doesn't play its chord). While it's on, its
+  number and its `T` show in green, and its steps play whenever the sequencer
+  runs, on every screen, like an `A` button. Every `T` button starts off;
+  whether it's on isn't saved. Stopping the sequencer leaves them as they
+  are, ready for the next start; switching slots turns them all off. You can
+  also switch them on or off while it's stopped.
+- **GPIO14** (panic) stops the sequencer, silences all notes and turns all
+  `T` buttons off.
 - Steps, settings and tempo are part of the slot: save them with **GPIO14
   hold 5 s** like any other edit.
 
@@ -236,7 +297,7 @@ B16    48   20   20   20   33    2   90
 | VEL | Note velocity 0–127; 0 = silent |
 | `BPM` | Sequencer tempo for this song, 30–300 (default 120) |
 | SEQ | 32 steps of `+`, `-` or `0`–`F` (see [Sequencer](#sequencer)). An older 16-step pattern is accepted and played twice |
-| M | `A` (auto, default) or `H` (hold) |
+| M | `A` (auto, default), `H` (hold) or `T` (toggle) |
 | G% | Gate 5–95 in steps of 5 (default 25) |
 | DR | `B` (button's chord, default) or a drum note 27–87 on channel 10 |
 | SVEL | Sequencer velocity 0–127 (default 100) |
