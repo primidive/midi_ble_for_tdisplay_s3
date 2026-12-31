@@ -9,11 +9,16 @@
  *                         press = note on (whole chord), release = note off
  *                         (held while its values are edited: re-struck with the new sound)
  *   Fn / Sym          :  move selection up / down   (EDIT: value +1 / -1)
- *   w / 2             :  move selection left / right   (EDIT: notes -12 / +12, others -10 / +10)
+ *   w / 2             :  move selection left / right   (EDIT: left / right within
+ *                        N1 ... VEL, stopping at either end)
  *   GPIO0             :  toggle NAVIGATE / EDIT (edits stay in RAM)
  *   GPIO14            :  panic - all notes off on all channels;
  *                         hold 5 s = save the slot's edits to flash
- *   q / 1             :  previous / next preset slot (1-32; not in EDIT; drops unsaved edits)
+ *   q / 1             :  previous / next preset slot (1-32; with unsaved edits, asks first:
+ *                        "Edits will be discarded" - w / 2 choose Cancel / Continue,
+ *                        # (the a key) confirms)
+ *                        (EDIT: notes -12 / +12, others -10 / +10)
+ *   In EDIT mode (not in performance mode), q and w swap roles, and so do 1 and 2.
  *   Del               :  switch view (TABLE <-> INFO)
  *   a                 :  notes as sharps (C#4) -> flats (Db4) -> numbers (61) (on release);
  *                         held 1 s: performance mode on / off (see below)
@@ -25,9 +30,9 @@
  * moving past step 32 goes to page 2, and past either end back to the table.
  *   Fn / Sym          :  move up / down   (EDIT: step: down - + F E ... 0, up back to -; mode: down A -> H -> T, up back;
  *                         gate % +5 / -5 (5-95); DR: B -> 27 ... 87 / back; velocity +1 / -1)
- *   w / 2             :  move left / right (past either end: back to the table;
+ *   w / 2             :  move left / right (EDIT: BPM -1 / +1; past either end: back to the table;
  *                        held: keeps moving along the 32 steps, stopping at 1 / 32)
- *   q / 1             :  BPM -1 / +1 (hold to repeat)
+ *   q / 1             :  BPM -1 / +1 (hold to repeat) (EDIT: move left / right)
  *   A buttons play their steps by themselves; H buttons only while held (and
  *   then not as a plain chord); a press on a T button switches its steps on /
  *   off (also not a chord; every T button starts off and stays as it is
@@ -43,8 +48,8 @@
  *                        normal mode; buttons without steps can't be edited)
  *   EDIT, pitch       :  Fn / Sym +1 / -1 semitone, 2 / w +12 / -12
  *   EDIT, square      :  Sym (down) A -> H -> T, Fn (up) back
- *   q / 1             :  sequencer playing: BPM -1 / +1 (hold to repeat);
- *                        stopped: previous / next slot (not in EDIT)
+ *   q / 1             :  previous / next slot (always: also while the sequencer
+ *                        plays and in EDIT, which it ends)
  *   The screen shows the header (slot, BPM, repeat n/4, battery) and the pitch
  *   (-48..+48), which moves every note of the slot in RAM, except buttons on
  *   channel 10. GPIO14 held 5 s saves the moved notes (and the pitch starts
@@ -97,6 +102,8 @@ typedef struct {
     int pitch;                   /* performance mode: semitones added to every note
                                     not on channel 10 (RAM only until saved) */
     int perf_sel;                /* performance mode: -1 = pitch, 0-15 = button in the grid */
+    bool confirm;                /* "Edits will be discarded" dialog shown */
+    int confirm_sel;             /* ... its choice: 0 = Cancel, 1 = Continue */
     note_fmt_t note_fmt;         /* note columns: numbers, sharp names or flat names */
     uint16_t held;               /* bit per play button currently held */
     uint16_t seq_on;             /* bit per toggle (T) button switched on (not saved;

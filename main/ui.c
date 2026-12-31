@@ -21,6 +21,7 @@
 #define C_BLE_ON    DISPLAY_RGB(0, 200, 255)
 #define C_BLE_OFF   DISPLAY_RGB(60, 60, 60)
 #define C_WARN      DISPLAY_RGB(255, 210, 80)
+#define C_ORANGE    DISPLAY_RGB(255, 130, 0)      /* sync leader (L) */
 
 #define LINE_LEN    41
 #define ROWS        8
@@ -174,9 +175,9 @@ static void render_header(const app_state_t *a)
     int tx0 = 76;
     if (a->sync_mode != SYNC_OFF) {                  /* sync: L = leader, F = follower */
         const bool f = a->sync_mode == SYNC_FOLLOWER;
-        uint16_t c = !f ? C_TITLE : a->sync_leader ? C_TEXT : C_WARN;   /* F: green = leader heard */
+        uint16_t c = !f ? C_ORANGE : a->sync_leader ? C_TEXT : C_WARN;  /* F: green = leader heard */
         display_text_ex(tx0, 1, f ? "F" : "L", TW_NUM, TW_DEN, 2, c);
-        tx0 += TCHAR_W + 2;
+        tx0 += 2 * TCHAR_W + 2;                      /* the letter and a space */
     }
     if (a->seq_playing) {                            /* sequencer running: green play triangle */
         const int px = tx0 - 1, cy = 9;
@@ -572,6 +573,30 @@ static void render_perf(const app_state_t *a)
     display_text_centered(DISPLAY_H - 12, hint, 1, C_DIM);
 }
 
+/* "Edits will be discarded" dialog with Cancel / Continue */
+static void render_confirm(const app_state_t *a)
+{
+    const int w = 260, h = 104, x = (DISPLAY_W - w) / 2, y = (DISPLAY_H - h) / 2;
+    display_fill_rect(x, y, w, h, C_WARN);
+    display_fill_rect(x + 3, y + 3, w - 6, h - 6, C_BG);
+    static const char l1[] = "Edits will be discarded", l2[] = "Press # to confirm";
+    display_text_ex((DISPLAY_W - (int)strlen(l1) * 8) / 2, y + 10, l1, 1, 1, 2, C_WARN);
+    display_text_ex((DISPLAY_W - (int)strlen(l2) * 8) / 2, y + 32, l2, 1, 1, 2, C_DIM);
+    static const char *const names[2] = {"Cancel", "Continue"};
+    const int bw = 100, bh = 28, gap = 20, by = y + h - bh - 12;
+    for (int i = 0; i < 2; i++) {
+        const int bx = (DISPLAY_W - 2 * bw - gap) / 2 + i * (bw + gap);
+        const bool sel = a->confirm_sel == i;
+        if (sel) {
+            display_fill_rect(bx, by, bw, bh, C_NAV);
+        } else {
+            frame(bx, by, bw, bh, C_DIM);
+        }
+        display_text_ex(bx + (bw - (int)strlen(names[i]) * 8) / 2, by + (bh - 16) / 2,
+                        names[i], 1, 1, 2, sel ? C_WHITE : C_DIM);
+    }
+}
+
 static void render(void)
 {
     const app_state_t *a = &s_snap.app;
@@ -598,6 +623,9 @@ static void render(void)
         render_progress();
     } else {
         render_ble_msg(a);
+    }
+    if (a->confirm) {
+        render_confirm(a);                           /* on top of everything */
     }
     display_flush();
 }

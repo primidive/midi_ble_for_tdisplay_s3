@@ -86,12 +86,16 @@ Requires [ESP-IDF](https://docs.espressif.com/projects/esp-idf/) **v6.1** (targe
 
 ## Controls
 
+In edit mode, **Q and W swap roles, and so do 1 and 2** (the tables below
+show the edit-mode keys). Performance mode is the exception: there Q / 1
+always change slot.
+
 | Key | Navigate mode | Edit mode |
 |---|---|---|
 | **Play keys** (see below) | Play the button's chord (press = note on, release = note off) | Same; a held button is re-struck when its values change |
 | **Fn / Sym** | Move up / down | Value +1 / −1 |
-| **W / 2** | Move left / right | Notes −12 / +12 (an octave); patch, channel, velocity −10 / +10 |
-| **Q / 1** | Previous / next slot (unsaved edits are discarded) | – |
+| **W / 2** | Move left / right | Move left / right between N1 and VEL (stops at either end) |
+| **Q / 1** | Previous / next slot (asks before discarding unsaved edits, see below) | Notes −12 / +12 (an octave); patch, channel, velocity −10 / +10 |
 | **GPIO0** button | Enter edit mode | Leave edit mode (edits stay in RAM) |
 | **GPIO14** button | Panic: all notes off | |
 | **GPIO14** hold 5 s | **Save the slot's edits to flash** | |
@@ -110,7 +114,11 @@ Play keys for buttons 1–16:
 13:X      14:D   15:R   16:4
 ```
 
-A `*` after the slot number means there are unsaved edits. Editing a patch also
+A `*` after the slot number means there are unsaved edits. Changing slot
+with unsaved edits (in any mode) first shows **"Edits will be discarded –
+Press # to confirm"**: choose **Cancel** or **Continue** with the left /
+right arrows (**W / 2**), then press **#** (the A key). Cancel is selected
+first. Editing a patch also
 changes every button with the same channel and patch, since a MIDI channel
 plays one patch at a time.
 
@@ -149,7 +157,7 @@ red) and again to stop. The bottom row shows the keys, with GPIO0 as `E`.
 | **GPIO0** button | Start editing (not a square without steps) | Stop editing | Stop editing |
 | **Fn / Sym** (↑ ↓) | Move up / down in the grid | Pitch +1 / −1 semitone | Sym: `A` → `H` → `T`; Fn: back |
 | **W / 2** (← →) | Move left / right | Pitch −12 / +12 (an octave) | – |
-| **Q / 1** | Sequencer playing: tempo −1 / +1 BPM (hold to repeat). Stopped: previous / next slot | Same tempo change while playing | Same tempo change while playing |
+| **Q / 1** | Previous / next slot (also while the sequencer plays) | Same (ends editing) | Same (ends editing) |
 | **GPIO14** hold 5 s | Save to flash | Same | Same |
 
 - The pitch starts at 0 and goes from −48 to +48.
@@ -163,9 +171,8 @@ red) and again to stop. The bottom row shows the keys, with GPIO0 as `E`.
   performance mode (`*` after the slot number) until you save them or change slot.
 - For the sequencer, buttons behave as on the sequencer screen: an `H` button
   plays its steps while held, a `T` button toggles, and neither plays a plain
-  chord. Apart from the modes in the grid and the tempo (Q / 1 while
-  playing), no sequencer setting (steps, gate…) can be changed. A tempo
-  change is an ordinary edit, saved with GPIO14 held 5 s.
+  chord. Apart from the modes in the grid, no sequencer setting (steps,
+  gate, tempo…) can be changed.
 - Play / stop, sync and panic work as usual; Del does nothing.
 
 ## Sequencer
@@ -217,8 +224,8 @@ times the step plays, one bit per time: 8 = 1st, 4 = 2nd, 2 = 3rd, 1 = 4th.
 | Key | Navigate mode | Edit mode |
 |---|---|---|
 | **Fn / Sym** | Move up / down | Change the value (table above) |
-| **W / 2** | Move left / right: step 32 → page 2; past either end, back to the table. **Hold** to keep moving along the steps (stops at step 1 / 32) | Same (no value change) |
-| **Q / 1** | Tempo −1 / +1 BPM (hold to repeat, 30–300) | Same |
+| **W / 2** | Move left / right: step 32 → page 2; past either end, back to the table. **Hold** to keep moving along the steps (stops at step 1 / 32) | Tempo −1 / +1 BPM (hold to repeat) |
+| **Q / 1** | Tempo −1 / +1 BPM (hold to repeat, 30–300) | Move left / right (same as W / 2 in navigate mode) |
 | **GPIO0** | Enter / leave edit mode | |
 | **Aa** (caps) | Play / stop | |
 
@@ -246,7 +253,7 @@ Two (or more) boards can play their sequencers in time over Wi-Fi (ESP-NOW,
 board to board). Press **Enter** to cycle **Sync off → Leader → Follower** on each
 board (remembered across restarts):
 
-- **Leader** (`L` in the header): runs as normal and broadcasts its position
+- **Leader** (orange `L` in the header): runs as normal and broadcasts its position
   and tempo on every step.
 - **Follower** (`F`, green while it hears a leader, yellow when not): plays
   at the leader's tempo, locked to its steps, bars and 1–4 repeat count. When

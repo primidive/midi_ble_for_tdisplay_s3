@@ -693,6 +693,7 @@ static uint8_t s_perf_base[4][NUM_BUTTONS];       /* the notes at pitch 0 */
 static bool s_perf_base_dirty;                    /* s.dirty at pitch 0 */
 static int s_perf_grid_row;                       /* grid row to return to from the pitch */
 static void load_slot(int slot);
+static void request_slot(int slot);
 
 /* The current notes become pitch 0 (entering the mode, slot loaded, saved) */
 static void perf_rebase(void)
@@ -819,17 +820,11 @@ static bool handle_perf_key(uint8_t key, bool repeat)
         s.perf_sel = sel;
         return true;
     }
-    case CARDKB_KEY_Q:                                  /* sequencer playing: BPM - / + */
-    case CARDKB_KEY_1:                                  /* (hold to repeat); stopped: slot - / + */
-        if (s.seq_playing) {
-            int bpm = s.preset.bpm;
-            set_bpm(bpm + (key == CARDKB_KEY_1 ? 1 : -1));
-            if (s.preset.bpm != bpm) {
-                s_perf_base_dirty = true;               /* kept when the pitch changes */
-            }
-            return true;
+    case CARDKB_KEY_Q:                                  /* slot - */
+    case CARDKB_KEY_1:                                  /* slot + (always, also while playing) */
+        if (!repeat) {
+            request_slot((s.slot + (key == CARDKB_KEY_1 ? 1 : NUM_SLOTS - 1)) % NUM_SLOTS);
         }
-        if (!repeat && !s.edit) load_slot((s.slot + (key == CARDKB_KEY_1 ? 1 : NUM_SLOTS - 1)) % NUM_SLOTS);
         return true;
     case APP_KEY_GPIO0:                                 /* edit the pitch / the button's mode */
         if (!repeat && (s.edit || s.perf_sel < 0 || seq_has_steps(s.perf_sel))) {
@@ -887,6 +882,31 @@ static void load_slot(int slot)
     }
     if (discarded) {
         show_msg(MSG_DISCARDED);
+    }
+}
+
+/* Change slot; with unsaved edits, ask first ("Edits will be discarded":
+ * Cancel / Continue with the arrows, # to confirm) */
+static int s_confirm_slot;
+
+static void request_slot(int slot)
+{
+    if (s.dirty) {
+        s_confirm_slot = slot;
+        s.confirm = true;
+        s.confirm_sel = 0;                  /* Cancel first: the safe choice */
+        return;
+    }
+    s.edit = false;                         /* performance mode: the new slot starts in NAV */
+    load_slot(slot);
+}
+
+static void confirm_choose(void)
+{
+    s.confirm = false;
+    if (s.confirm_sel == 1) {               /* Continue: drop the edits */
+        s.edit = false;
+        load_slot(s_confirm_slot);
     }
 }
 
@@ -989,6 +1009,14 @@ static void handle_key(uint8_t key, cardkb_event_t ev)
         }
     }
     if (key == CARDKB_KEY_A) {          /* short press: note names; held 1 s: performance mode */
+        if (s.confirm) {                /* dialog: # (this key) confirms the choice */
+            if (ev == CARDKB_PRESS) {
+                esp_timer_stop(s_a_timer);
+                s_a_down = false;       /* no note-name change / long press for this press */
+                confirm_choose();
+            }
+            return;
+        }
         if (ev == CARDKB_PRESS) {
             s_a_down = true;
             s_a_long = false;
@@ -1005,6 +1033,19 @@ static void handle_key(uint8_t key, cardkb_event_t ev)
     }
     if (ev == CARDKB_RELEASE) {
         return;
+    }
+    if (s.confirm) {                    /* dialog: left / right choose, panic still works */
+        if (key == CARDKB_KEY_W || key == CARDKB_KEY_2) {
+            s.confirm_sel = key == CARDKB_KEY_2 ? 1 : 0;
+            return;
+        }
+        if (key != APP_KEY_GPIO14 && key != APP_KEY_GPIO14_HOLD) {
+            return;
+        }
+    }
+    if (s.edit && !s.perf) {            /* EDIT (not performance mode): q <-> w and 1 <-> 2 swap roles */
+        key = key == CARDKB_KEY_Q ? CARDKB_KEY_W : key == CARDKB_KEY_W ? CARDKB_KEY_Q
+            : key == CARDKB_KEY_1 ? CARDKB_KEY_2 : key == CARDKB_KEY_2 ? CARDKB_KEY_1 : key;
     }
 
     const bool repeat = (ev == CARDKB_REPEAT);
@@ -1074,10 +1115,17 @@ static void handle_key(uint8_t key, cardkb_event_t ev)
         s.edit = false;
         s.view = (s.view + 1) % VIEW_COUNT;
         break;
-    case CARDKB_KEY_Q:                                  /* slot - */
-    case CARDKB_KEY_1:                                  /* slot + */
-        if (repeat || s.edit) break;                    /* no slot changes while editing */
-        load_slot((s.slot + (key == CARDKB_KEY_1 ? 1 : NUM_SLOTS - 1)) % NUM_SLOTS);
+    case CARDKB_KEY_Q:                                  /* slot - (EDIT: w, column left) */
+    case CARDKB_KEY_1:                                  /* slot + (EDIT: 2, column right) */
+        if (repeat) break;
+        if (s.edit) {                                   /* no slot changes while editing: */
+            if (cols) {                                 /* move within N1 ... VEL instead */
+                int c = *col + (key == CARDKB_KEY_1 ? 1 : -1);
+                *col = c < 0 ? 0 : c > cols - 1 ? cols - 1 : c;
+            }
+            break;
+        }
+        request_slot((s.slot + (key == CARDKB_KEY_1 ? 1 : NUM_SLOTS - 1)) % NUM_SLOTS);
         break;
     case APP_KEY_GPIO14:                                /* panic: also stops the sequencer */
         if (!repeat) {
