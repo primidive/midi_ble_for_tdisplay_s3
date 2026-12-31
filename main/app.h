@@ -39,17 +39,13 @@
  *   when the sequencer stops). The sequencer keeps
  *   running outside this mode.
  *
- * Performance mode (a held 1 s; again to leave): only the pitch and the
- * buttons' A/H/T modes can be edited. The screen shows the pitch and a 4x4
- * grid of the buttons (1-4 bottom row ... 13-16 top row) with the mode of
- * each button that has steps.
- *   Fn / Sym / w / 2  :  move between the pitch and the grid squares
- *   GPIO0             :  edit the selected pitch / mode on / off (EDIT, like
- *                        normal mode; buttons without steps can't be edited)
- *   EDIT, pitch       :  Fn / Sym +1 / -1 semitone, 2 / w +12 / -12
- *   EDIT, square      :  Sym (down) A -> H -> T, Fn (up) back
- *   q / 1             :  previous / next slot (always: also while the sequencer
- *                        plays and in EDIT, which it ends)
+ * Performance mode (a held 1 s; again to leave): nothing can be edited.
+ * The screen shows the pitch and a 4x4 grid of the buttons (1-4 bottom
+ * row ... 13-16 top row) with the mode of each button that has steps.
+ *   Fn / Sym          :  pitch +1 / -1 semitone
+ *   q / 1             :  previous / next slot (also while the sequencer plays;
+ *                        an unsaved pitch change alone is dropped without asking)
+ *   GPIO0, w / 2, Del :  nothing
  *   The screen shows the header (slot, BPM, repeat n/4, battery) and the pitch
  *   (-48..+48), which moves every note of the slot in RAM, except buttons on
  *   channel 10. GPIO14 held 5 s saves the moved notes (and the pitch starts
@@ -98,10 +94,9 @@ typedef struct {
     int sel_col[VIEW_COUNT];     /* selected column, per view */
     bool edit;                   /* EDIT (true) or NAVIGATE (false) mode */
     bool perf;                   /* performance mode (A held 1 s): no editing,
-                                    arrows change the pitch */
+                                    up / down change the pitch */
     int pitch;                   /* performance mode: semitones added to every note
                                     not on channel 10 (RAM only until saved) */
-    int perf_sel;                /* performance mode: -1 = pitch, 0-15 = button in the grid */
     bool confirm;                /* "Edits will be discarded" dialog shown */
     int confirm_sel;             /* ... its choice: 0 = Cancel, 1 = Continue */
     note_fmt_t note_fmt;         /* note columns: numbers, sharp names or flat names */

@@ -475,12 +475,11 @@ static void frame(int x, int y, int w, int h, uint16_t c)
 
 /* Performance mode, below the header: the pitch on the left and a 4x4 grid
  * of the buttons on the right (1-4 bottom row ... 13-16 top row), showing
- * the A/H/T mode of each button with steps. The selection has a frame:
- * blue in NAV, red in EDIT. */
+ * the A/H/T mode of each button with steps. Nothing is selected or edited:
+ * up / down change the pitch. */
 static void render_perf(const app_state_t *a)
 {
     char buf[8];
-    const uint16_t sel_c = a->edit ? C_EDIT : C_NAV;
 
     const int pw = 168;                              /* left part: name, pitch, beats */
 
@@ -519,9 +518,6 @@ static void render_perf(const app_state_t *a)
     display_text((pw - 5 * 8) / 2, 66, "PITCH", 1, C_DIM);
     snprintf(buf, sizeof(buf), a->pitch ? "%+d" : "0", a->pitch);
     display_text((pw - (int)strlen(buf) * 24) / 2, 80, buf, 3, a->pitch ? C_HELD : C_WHITE);
-    if (a->perf_sel < 0) {
-        frame((pw - 88) / 2, 76, 88, 32, sel_c);
-    }
 
     /* beats 1 2 3 4 1 2 3 4 (2 bars) as squares under the pitch; the beat
      * being played is lit while the sequencer runs */
@@ -552,21 +548,10 @@ static void render_perf(const app_state_t *a)
             uint16_t c = tog ? ((a->seq_on & bit) ? C_TEXT : C_DIM) : aut ? C_TITLE : C_WARN;
             display_text(x + (sq - 16) / 2, y + (sq - 16) / 2, m, 2, c);
         }
-        if (a->perf_sel == b) {
-            frame(x - 2, y - 2, sq + 4, sq + 4, sel_c);
-        }
     }
 
-    const char *hint;
-    if (a->perf_sel < 0) {
-        hint = a->edit ? DISPLAY_ARROW_UP "/" DISPLAY_ARROW_DOWN " +1/-1   "
-                         DISPLAY_ARROW_LEFT "/" DISPLAY_ARROW_RIGHT " -12/+12   E: done"
-                       : "E: edit pitch   hold #: exit";
-    } else {
-        hint = a->edit ? DISPLAY_ARROW_UP "/" DISPLAY_ARROW_DOWN " A/H/T   E: done"
-                       : "E: edit mode   hold #: exit";
-    }
-    display_text_centered(DISPLAY_H - 12, hint, 1, C_DIM);
+    display_text_centered(DISPLAY_H - 12, DISPLAY_ARROW_UP "/" DISPLAY_ARROW_DOWN " pitch   </> slot   hold #: exit",
+                          1, C_DIM);
 }
 
 /* "Edits will be discarded" dialog with Cancel / Continue */

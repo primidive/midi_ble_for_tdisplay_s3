@@ -681,17 +681,15 @@ static void show_msg(ble_msg_t m)
 }
 
 /* ---- Performance mode ----
- * A held for 1 s switches it on / off. Nothing can be edited but the pitch
- * and the buttons' A/H/T modes (4x4 grid): the arrows move between them, and
- * with GPIO0 (EDIT, as in normal mode) they change the selected one. The pitch which transposes every note of the slot in RAM (not
- * buttons on channel 10). Leaving the mode puts the notes back unless
+ * A held for 1 s switches it on / off. Nothing can be edited: up / down
+ * change the pitch, which transposes every note of the slot in RAM (not
+ * buttons on channel 10). The 4x4 grid only shows the buttons' A/H/T modes. Leaving the mode puts the notes back unless
  * they were saved (GPIO14 held 5 s). */
 #define A_HOLD_MS   1000
 #define PITCH_MAX   48
 static bool s_a_down, s_a_long;                   /* A key held / its long press used */
 static uint16_t s_perf_base[4][NUM_BUTTONS];      /* the notes at pitch 0 (same type as preset.v) */
 static bool s_perf_base_dirty;                    /* s.dirty at pitch 0 */
-static int s_perf_grid_row;                       /* grid row to return to from the pitch */
 static void load_slot(int slot);
 static void request_slot(int slot);
 
@@ -758,8 +756,6 @@ static void perf_toggle(void)
         s.perf = true;
         s.edit = false;                           /* no editing in performance mode */
         s.view = VIEW_TABLE;                      /* its own screen; no INFO */
-        s.perf_sel = -1;                          /* the pitch is selected */
-        s_perf_grid_row = 0;
         s_patch_group_row = -1;
         perf_rebase();
         show_msg(MSG_PERF_ON);
@@ -776,62 +772,26 @@ static void perf_toggle(void)
     }
 }
 
-/* Keys in performance mode; returns true if the key was handled here */
+/* Keys in performance mode; returns true if the key was handled here.
+ * Nothing can be edited: up / down change the pitch (RAM only). */
 static bool handle_perf_key(uint8_t key, bool repeat)
 {
     switch (key) {
-    case CARDKB_KEY_FN:                                 /* up */
-    case CARDKB_KEY_SYM:                                /* down */
-    case CARDKB_KEY_W:                                  /* left */
-    case CARDKB_KEY_2: {                                /* right */
-        if (repeat) return true;
-        const bool up = key == CARDKB_KEY_FN, down = key == CARDKB_KEY_SYM;
-        const bool left = key == CARDKB_KEY_W, right = key == CARDKB_KEY_2;
-        int sel = s.perf_sel;
-        if (s.edit) {
-            if (sel < 0) {                              /* pitch: +1 / -1, +12 / -12 */
-                perf_set_pitch(s.pitch + (up ? 1 : down ? -1 : right ? 12 : -12));
-            } else if (up || down) {                    /* button: A -> H -> T (down) / back */
-                if (seq_change_mode(sel, down ? 1 : -1)) {
-                    s_perf_base_dirty = true;           /* kept when the pitch changes */
-                }
-            }
-            return true;
+    case CARDKB_KEY_FN:                                 /* up: pitch +1 */
+    case CARDKB_KEY_SYM:                                /* down: pitch -1 */
+        if (!repeat) {
+            perf_set_pitch(s.pitch + (key == CARDKB_KEY_FN ? 1 : -1));
         }
-        /* NAV: move between the pitch and the 4x4 grid (buttons 1-4 at the
-         * bottom, 13-16 at the top) */
-        if (sel < 0) {
-            if (right) sel = s_perf_grid_row * 4;       /* into the grid, left column */
-        } else {
-            int row = sel / 4, col = sel % 4;           /* row 0 = buttons 1-4 (bottom) */
-            if (up && row < 3) row++;
-            if (down && row > 0) row--;
-            if (right && col < 3) col++;
-            if (left) {
-                if (col > 0) {
-                    col--;
-                } else {
-                    s_perf_grid_row = row;              /* back to the pitch */
-                    s.perf_sel = -1;
-                    return true;
-                }
-            }
-            sel = row * 4 + col;
-        }
-        s.perf_sel = sel;
         return true;
-    }
     case CARDKB_KEY_Q:                                  /* slot - */
     case CARDKB_KEY_1:                                  /* slot + (always, also while playing) */
         if (!repeat) {
             request_slot((s.slot + (key == CARDKB_KEY_1 ? 1 : NUM_SLOTS - 1)) % NUM_SLOTS);
         }
         return true;
-    case APP_KEY_GPIO0:                                 /* edit the pitch / the button's mode */
-        if (!repeat && (s.edit || s.perf_sel < 0 || seq_has_steps(s.perf_sel))) {
-            s.edit = !s.edit;                           /* (buttons without steps: no mode) */
-        }
-        return true;
+    case CARDKB_KEY_W:                                  /* left / right: nothing */
+    case CARDKB_KEY_2:
+    case APP_KEY_GPIO0:                                 /* no edit mode */
     case CARDKB_KEY_DEL:                                /* no INFO screen */
         return true;
     default:
@@ -869,7 +829,9 @@ static void load_preset(void)
 
 static void load_slot(int slot)
 {
-    bool discarded = s.dirty;               /* unsaved edits are dropped */
+    /* unsaved edits are dropped; an unsaved pitch change alone (performance
+     * mode) is dropped silently */
+    bool discarded = s.dirty && !(s.perf && !s_perf_base_dirty);
     s_patch_group_row = -1;
     all_notes_off();
     s.seq_on = 0;                           /* toggle buttons start off in every slot */
@@ -887,12 +849,14 @@ static void load_slot(int slot)
 }
 
 /* Change slot; with unsaved edits, ask first ("Edits will be discarded":
- * Cancel / Continue with the arrows, # to confirm) */
+ * Cancel / Continue with the arrows, # to confirm). In performance mode an
+ * unsaved pitch change alone is dropped without asking. */
 static int s_confirm_slot;
 
 static void request_slot(int slot)
 {
-    if (s.dirty) {
+    const bool only_pitch = s.perf && !s_perf_base_dirty;    /* the pitch is the only change */
+    if (s.dirty && !only_pitch) {
         s_confirm_slot = slot;
         s.confirm = true;
         s.confirm_sel = 0;                  /* Cancel first: the safe choice */

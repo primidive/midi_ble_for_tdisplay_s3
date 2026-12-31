@@ -16,3 +16,4 @@ presets_backup/
 
 # Your own Wi-Fi details (see main/user_config.h) - never commit
 main/user_secrets.h
+.DS_Store

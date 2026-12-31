@@ -56,7 +56,6 @@ static void base(int slot)
     g.midi_connected = true;
     g.seq_beat = -1;
     g.sync_joined = true;
-    g.perf_sel = -1;
     s_progress = -1;
     strcpy(s_info, "IP 192.168.4.155");
     strcpy(s_kb, "CardKB2 on GPIO43");
@@ -82,9 +81,7 @@ int main(void)
     /* --- performance mode --- */
     base(28); g.perf = true; g.seq_playing = true; g.seq_beat = 4; g.seq_pass = 2;
     g.seq_on = (1u << 0) | (1u << 8) | (1u << 12); save("20_perf_nav");
-    base(28); g.perf = true; g.edit = true; g.pitch = 5; g.dirty = true; save("21_perf_pitch_edit");
-    base(28); g.perf = true; g.perf_sel = 4; g.seq_on = 1u << 0; save("22_perf_grid_nav");
-    base(28); g.perf = true; g.perf_sel = 4; g.edit = true; g.dirty = true; save("23_perf_grid_edit");
+    base(28); g.perf = true; g.pitch = 5; g.dirty = true; g.held = 1u << 5; save("21_perf_pitch");
     base(28); g.perf = true; g.ble_msg = MSG_PERF_ON; save("24_perf_popup");
 
     /* --- info screen --- */

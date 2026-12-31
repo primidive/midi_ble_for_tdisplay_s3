@@ -46,7 +46,11 @@ chords and sounds, a song title, a tempo and a sequencer pattern.
 
 ## 2. The keys
 
-![The controller's panel](images/panel.jpg)
+![The controller's panel, and inside the case](images/panel.jpg)
+
+*Left: the panel with its button caps. Right: inside the case, the T-Display
+S3 at the top and the CardKB2 keyboard below it, turned sideways so that its
+right-hand column (Space, L, P, 0) becomes the bottom row of play buttons.*
 
 The keyboard's keys sit under printed button caps, so each key is named here
 by its **cap**. The table gives the CardKB2 key under each cap, in case you
@@ -106,7 +110,7 @@ From left to right:
 | **L / F** | Sync leader (orange **L**) or follower (**F**), only when sync is on |
 | **▶** | Green triangle: the sequencer is playing |
 | **Title** | The song title (on the sequencer screen and in performance mode: tempo and repeat, e.g. `236BPM 3/4`) |
-| **NAV / EDIT / PERF** | Navigate mode, edit mode (red), performance mode (yellow; red while editing) |
+| **NAV / EDIT / PERF** | Navigate mode, edit mode (red), performance mode (yellow) |
 | **Battery** | Charge level, or a lightning bolt while charging |
 
 ---
@@ -177,7 +181,8 @@ flash and the **\*** disappears:
 
 ![Saved to flash](images/42_popup_saved.png)
 
-**Changing slot with unsaved changes** asks first. Choose with **←** (Cancel)
+**Changing slot with unsaved changes** asks first (except an unsaved pitch
+change in [performance mode](#7-performance-mode), which is simply dropped). Choose with **←** (Cancel)
 or **→** (Continue), then press **#**. Cancel is selected at first:
 
 ![Discard dialog with Cancel selected](images/40_confirm_cancel.png)
@@ -254,9 +259,9 @@ The steps, settings and tempo are part of the slot: save them by holding
 
 ## 7. Performance mode
 
-Performance mode is for playing live. Nothing can be changed by accident:
-only the **pitch** (transpose) and the buttons' sequencer **modes** can be
-edited.
+Performance mode is for playing live. Nothing can be edited, so nothing can
+be changed by accident: only the **pitch** (transpose) can be moved, in
+memory.
 
 **Hold # for 1 second** to enter it, and again to leave:
 
@@ -268,46 +273,33 @@ edited.
   2 bars. The beat being played lights up green.
 - **Right:** a 4×4 grid of the buttons, laid out like the play caps: 1–4
   along the bottom row up to 13–16 along the top. A button with sequencer
-  steps shows its mode: `A`, `H` or `T` (green `T` = switched on).
-- **Bottom:** what the keys do right now.
+  steps shows its mode: `A`, `H` or `T` (green `T` = switched on). A held
+  button's square lights up.
+- **Bottom:** what the keys do.
 
 ### Pitch
 
-With the pitch selected (blue frame), press **E** to edit it. The frame and
-**PERF** turn red:
+Press **↑** or **↓** to move the pitch up or down a semitone. It changes
+straight away; there is no edit step:
 
-![Editing the pitch](images/21_perf_pitch_edit.png)
-
-| Key | Pitch |
-|---|---|
-| **↑ / ↓** | +1 / −1 semitone |
-| **← / →** | −12 / +12 (an octave) |
-| **E** | Done |
+![Pitch raised by 5 while button 6 is held](images/21_perf_pitch.png)
 
 The pitch (−48 to +48) moves every note of the slot at once, including held
 buttons and the sequencer's notes. Buttons on channel 10 and drum notes don't
 move. The change is in memory only: leaving performance mode or changing slot
-puts the notes back, unless you saved them (hold **W** for 5 s).
+puts the notes back, unless you saved them (hold **W** for 5 s; the saved
+notes then become the new pitch 0).
 
-### Button modes
-
-Press **→** to move from the pitch into the grid, and the arrows to move
-around it. **←** from the left column goes back to the pitch:
-
-![A grid square selected](images/22_perf_grid_nav.png)
-
-Press **E** to edit the selected button's mode, then **↓** for `A` → `H` →
-`T` and **↑** back. Buttons without steps can't be edited:
-
-![Editing a button's mode](images/23_perf_grid_edit.png)
-
-### Other keys in performance mode
+### Keys in performance mode
 
 | Key | What it does |
 |---|---|
-| **< / >** | Previous / next slot, also while the sequencer plays (asks first if there are unsaved changes) |
+| **↑ / ↓** | Pitch +1 / −1 semitone |
+| **< / >** | Previous / next slot, also while the sequencer plays. An unsaved pitch change is dropped without asking or a pop-up; other unsaved changes (made before entering performance mode) ask first |
 | **1**–**16** | Play, as on the sequencer screen: `H` buttons play their steps while held, `T` buttons toggle, `A` buttons play their chord |
+| **#** held 1 s | Leave performance mode |
 | **▶**, Enter, **W** | Play / stop, sync and panic / save, as usual |
+| **E**, **← / →**, Del | Nothing |
 
 ---
 
@@ -392,15 +384,15 @@ new version straight away. The file format is described in the
 | Cap (key) | Navigate | Edit (**E**) | Performance mode |
 |---|---|---|---|
 | **1**–**16** | Play chords | Play (re-plays while editing that button) | Play (sequencer-screen rules) |
-| **↑ / ↓** (Fn / Sym) | Up / down | Value +1 / −1 | Move; editing: pitch ±1 / mode |
-| **← / →** (W / 2) | Left / right | Table: move between columns. Sequencer: tempo ∓1 | Move; editing the pitch: ∓12 |
+| **↑ / ↓** (Fn / Sym) | Up / down | Value +1 / −1 | Pitch +1 / −1 |
+| **← / →** (W / 2) | Left / right | Table: move between columns. Sequencer: tempo ∓1 | – |
 | **< / >** (Q / 1) | Slot ∓1 (sequencer screen: tempo ∓1) | Table: notes ∓12, others ∓10. Sequencer: move | Slot ∓1 |
 | **#** (A) | Note names | Note names | Note names |
 | **#** held 1 s | Performance mode | Performance mode | Leave performance mode |
 | **▶** (Aa) | Sequencer play / stop | Same | Same |
 | Enter | Sync off / leader / follower | Same | Same |
 | Del | Table ↔ INFO | Table ↔ INFO | – |
-| **E** (GPIO0) | Edit mode | Navigate mode | Edit pitch / mode on / off |
+| **E** (GPIO0) | Edit mode | Navigate mode | – |
 | **W** (GPIO14) | Panic | Panic | Panic |
 | **W** held 5 s | Save | Save | Save |
 

@@ -8,7 +8,7 @@ per song). A built-in 32-step sequencer can play each button's chord or a
 drum sound. Presets are plain text files on the board that you can edit on the
 device or in a web browser.
 
-<img src="docs/images/panel.jpg" alt="The controller" width="320">
+<img src="docs/images/panel.jpg" alt="The controller: panel and inside the case" width="480">
 
 **New to the controller? Read the [user guide](docs/USER_GUIDE.md)**, with
 pictures of every screen.
@@ -136,7 +136,8 @@ Play keys for buttons 1–16 on a bare CardKB2 (with caps, the keys are numbered
 ```
 
 A `*` after the slot number means there are unsaved edits. Changing slot
-with unsaved edits (in any mode) first shows **"Edits will be discarded –
+with unsaved edits (in any mode; in performance mode an unsaved pitch change
+alone is dropped without asking) first shows **"Edits will be discarded –
 Press # to confirm"**: choose **Cancel** or **Continue** with the left /
 right arrows (**← / →**), then press **#**. Cancel is selected
 first. Editing a patch also
@@ -167,19 +168,11 @@ A square shows the button's sequencer mode (`A`, `H` or `T`; a green `T` is
 switched on) if the button has any steps, and is blank otherwise. A held
 button's square lights up.
 
-Nothing can be edited in this mode except the pitch and the modes. The arrow
-keys move a blue frame between the pitch and the squares (right from the
-pitch goes into the grid, left from its left column goes back). As in normal
-mode, press **E** (GPIO0) to edit the selected item (`PERF` and the frame turn
-red) and again to stop. The bottom row shows the keys, with GPIO0 as `E`.
-
-| Key | Navigate | Edit the pitch | Edit a square |
-|---|---|---|---|
-| **E** (GPIO0) | Start editing (not a square without steps) | Stop editing | Stop editing |
-| **↑ / ↓** (Fn / Sym) | Move up / down in the grid | Pitch +1 / −1 semitone | ↓: `A` → `H` → `T`; ↑: back |
-| **← / →** (W / 2) | Move left / right | Pitch −12 / +12 (an octave) | – |
-| **< / >** (Q / 1) | Previous / next slot (also while the sequencer plays) | Same (ends editing) | Same (ends editing) |
-| **W** (GPIO14) hold 5 s | Save to flash | Same | Same |
+Nothing can be edited in this mode: **↑ / ↓** (Fn / Sym) move the pitch
++1 / −1 semitone straight away, and **< / >** (Q / 1) change slot, also
+while the sequencer plays (an unsaved pitch change is dropped without
+asking or a pop-up). **E** (GPIO0), **← / →** and Del do nothing.
+Hold **W** (GPIO14) for 5 s to save the transposed notes to flash.
 
 - The pitch starts at 0 and goes from −48 to +48.
 - It moves every note in the slot straight away, including held buttons and
@@ -188,12 +181,9 @@ red) and again to stop. The bottom row shows the keys, with GPIO0 as `E`.
 - The change is in RAM only. Leaving performance mode or changing slot puts
   the notes back, unless you saved them with **W** (GPIO14) held 5 s. After a
   save, the saved notes become the new pitch 0.
-- Mode changes are ordinary edits: they stay in RAM when you leave
-  performance mode (`*` after the slot number) until you save them or change slot.
 - For the sequencer, buttons behave as on the sequencer screen: an `H` button
   plays its steps while held, a `T` button toggles, and neither plays a plain
-  chord. Apart from the modes in the grid, no sequencer setting (steps,
-  gate, tempo…) can be changed.
+  chord. No sequencer setting (modes, steps, gate, tempo…) can be changed.
 - Play / stop, sync and panic work as usual; Del does nothing.
 
 ## Sequencer
