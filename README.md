@@ -8,7 +8,7 @@ per song). A built-in 32-step sequencer can play each button's chord or a
 drum sound. Presets are plain text files on the board that you can edit on the
 device or in a web browser.
 
-<!-- Add a photo of the controller here: ![Controller](docs/photo.jpg) -->
+<img src="docs/images/panel.jpg" alt="The controller" width="320">
 
 **New to the controller? Read the [user guide](docs/USER_GUIDE.md)**, with
 pictures of every screen.
@@ -39,7 +39,7 @@ pictures of every screen.
 | Part | Notes |
 |---|---|
 | LilyGO T-Display S3 | ESP32-S3, 16 MB flash, 320×170 display, two buttons (GPIO0, GPIO14) |
-| M5Stack CardKB2 | Set to **UART mode** on the keyboard: **Fn + Sym + 2** |
+| M5Stack CardKB2 | Set to **UART mode** on the keyboard: **Fn + Sym + 2** (↑ + ↓ + → with caps) |
 | Grove cable | CardKB2 → the T-Display's 4-pin connector, **GPIO43 / GPIO44** (configurable; either way round: the firmware finds the data line) |
 | LiPo battery (optional) | Single cell, JST connector on the T-Display. Set its capacity in `main/user_config.h` |
 
@@ -96,26 +96,37 @@ Requires [ESP-IDF](https://docs.espressif.com/projects/esp-idf/) **v6.1** (targe
 
 ## Controls
 
-In edit mode, **Q and W swap roles, and so do 1 and 2** (the tables below
-show the edit-mode keys). Performance mode is the exception: there Q / 1
-always change slot.
+The keyboard can sit under printed button caps (see the
+[photo](docs/images/panel.jpg)). Keys are listed below as **cap (CardKB2
+key)**:
+
+| Cap | Key | | Cap | Key |
+|---|---|---|---|---|
+| **E** | GPIO0 button | | **#** | A |
+| **W** | GPIO14 button | | **<** / **>** | Q / 1 |
+| **↑** / **↓** | Fn / Sym | | **←** / **→** | W / 2 |
+| **▶** | Aa (caps) | | **1**–**16** | play keys (below) |
+
+In edit mode, **< and ← swap roles, and so do > and →** (Q ↔ W, 1 ↔ 2; the
+tables below show the edit-mode keys). Performance mode is the exception:
+there < / > always change slot.
 
 | Key | Navigate mode | Edit mode |
 |---|---|---|
 | **Play keys** (see below) | Play the button's chord (press = note on, release = note off) | Same; a held button is re-struck when its values change |
-| **Fn / Sym** | Move up / down | Value +1 / −1 |
-| **W / 2** | Move left / right | Move left / right between N1 and VEL (stops at either end) |
-| **Q / 1** | Previous / next slot (asks before discarding unsaved edits, see below) | Notes −12 / +12 (an octave); patch, channel, velocity −10 / +10 |
-| **GPIO0** button | Enter edit mode | Leave edit mode (edits stay in RAM) |
-| **GPIO14** button | Panic: all notes off | |
-| **GPIO14** hold 5 s | **Save the slot's edits to flash** | |
+| **↑ / ↓** (Fn / Sym) | Move up / down | Value +1 / −1 |
+| **← / →** (W / 2) | Move left / right | Move left / right between N1 and VEL (stops at either end) |
+| **< / >** (Q / 1) | Previous / next slot (asks before discarding unsaved edits, see below) | Notes −12 / +12 (an octave); patch, channel, velocity −10 / +10 |
+| **E** (GPIO0 button) | Enter edit mode | Leave edit mode (edits stay in RAM) |
+| **W** (GPIO14 button) | Panic: all notes off | |
+| **W** (GPIO14) hold 5 s | **Save the slot's edits to flash** | |
 | **Del** | Switch between the table and the INFO screen | |
-| **A** | Note display: sharps (C#4) → flats (Db4) → numbers (61) | |
-| **A** hold 1 s | **Performance mode** on / off (see below) | |
-| **Aa** (caps) | **Sequencer play / stop** (from any screen) | |
+| **#** (A) | Note display: sharps (C#4) → flats (Db4) → numbers (61) | |
+| **#** (A) hold 1 s | **Performance mode** on / off (see below) | |
+| **▶** (Aa, caps) | **Sequencer play / stop** (from any screen) | |
 | **Enter** | Sequencer sync: off → leader → follower (see [Syncing two boards](#syncing-two-boards)) | |
 
-Play keys for buttons 1–16:
+Play keys for buttons 1–16 on a bare CardKB2 (with caps, the keys are numbered 1–16):
 
 ```
  1:Space   2:L    3:P    4:0
@@ -127,7 +138,7 @@ Play keys for buttons 1–16:
 A `*` after the slot number means there are unsaved edits. Changing slot
 with unsaved edits (in any mode) first shows **"Edits will be discarded –
 Press # to confirm"**: choose **Cancel** or **Continue** with the left /
-right arrows (**W / 2**), then press **#** (the A key). Cancel is selected
+right arrows (**← / →**), then press **#**. Cancel is selected
 first. Editing a patch also
 changes every button with the same channel and patch, since a MIDI channel
 plays one patch at a time.
@@ -137,7 +148,7 @@ sequencer screen (see below); moving past its other end brings you back.
 
 ### Performance mode
 
-Hold **A** for 1 second to enter performance mode, and hold it again to
+Hold **#** (A) for 1 second to enter performance mode, and hold it again to
 leave. The screen keeps its top row (slot, tempo, repeat `n/4`, a yellow
 `PERF` and the battery). Below it are the **song name** and the **pitch** on
 the left and a 4×4 grid of the buttons on the right, laid out like this:
@@ -159,23 +170,23 @@ button's square lights up.
 Nothing can be edited in this mode except the pitch and the modes. The arrow
 keys move a blue frame between the pitch and the squares (right from the
 pitch goes into the grid, left from its left column goes back). As in normal
-mode, press **GPIO0** to edit the selected item (`PERF` and the frame turn
+mode, press **E** (GPIO0) to edit the selected item (`PERF` and the frame turn
 red) and again to stop. The bottom row shows the keys, with GPIO0 as `E`.
 
 | Key | Navigate | Edit the pitch | Edit a square |
 |---|---|---|---|
-| **GPIO0** button | Start editing (not a square without steps) | Stop editing | Stop editing |
-| **Fn / Sym** (↑ ↓) | Move up / down in the grid | Pitch +1 / −1 semitone | Sym: `A` → `H` → `T`; Fn: back |
-| **W / 2** (← →) | Move left / right | Pitch −12 / +12 (an octave) | – |
-| **Q / 1** | Previous / next slot (also while the sequencer plays) | Same (ends editing) | Same (ends editing) |
-| **GPIO14** hold 5 s | Save to flash | Same | Same |
+| **E** (GPIO0) | Start editing (not a square without steps) | Stop editing | Stop editing |
+| **↑ / ↓** (Fn / Sym) | Move up / down in the grid | Pitch +1 / −1 semitone | ↓: `A` → `H` → `T`; ↑: back |
+| **← / →** (W / 2) | Move left / right | Pitch −12 / +12 (an octave) | – |
+| **< / >** (Q / 1) | Previous / next slot (also while the sequencer plays) | Same (ends editing) | Same (ends editing) |
+| **W** (GPIO14) hold 5 s | Save to flash | Same | Same |
 
 - The pitch starts at 0 and goes from −48 to +48.
 - It moves every note in the slot straight away, including held buttons and
   the sequencer's steps. Buttons on channel 10 (drums) and DR drum notes
   don't move. A note that would go past 21–108 is moved back by an octave.
 - The change is in RAM only. Leaving performance mode or changing slot puts
-  the notes back, unless you saved them with **GPIO14** held 5 s. After a
+  the notes back, unless you saved them with **W** (GPIO14) held 5 s. After a
   save, the saved notes become the new pitch 0.
 - Mode changes are ordinary edits: they stay in RAM when you leave
   performance mode (`*` after the slot number) until you save them or change slot.
@@ -208,10 +219,10 @@ of N1 on the table) gets there:
  3   H   50    B    80
 ```
 
-| Column | Meaning | Edit (Fn / Sym) |
+| Column | Meaning | Edit (↑ / ↓) |
 |---|---|---|
-| Steps 1–32 | `+` play every time, `-` never, or a hex digit `0`–`F` (see below) | Sym (down): `-` → `+` → `F` → `E` … → `0`; Fn (up) goes back to `-` |
-| **M** | `A` plays by itself while the sequencer runs; `H` plays only while the button is held; `T` a press switches it on / off (green `T` = on) | Sym (down): `A` → `H` → `T`; Fn (up) goes back |
+| Steps 1–32 | `+` play every time, `-` never, or a hex digit `0`–`F` (see below) | ↓: `-` → `+` → `F` → `E` … → `0`; ↑ goes back to `-` |
+| **M** | `A` plays by itself while the sequencer runs; `H` plays only while the button is held; `T` a press switches it on / off (green `T` = on) | ↓: `A` → `H` → `T`; ↑ goes back |
 | **G%** | Gate: how much of each step the notes sound, 5–95 % | ±5 |
 | **DR** | `B` = the button's chord, or a drum note 27–87 sent on channel 10 | B → 27 … 87, and back |
 | **VEL** | Velocity of the sequencer's notes, 0–127 (separate from the button's VEL) | ±1 |
@@ -233,11 +244,11 @@ times the step plays, one bit per time: 8 = 1st, 4 = 2nd, 2 = 3rd, 1 = 4th.
 
 | Key | Navigate mode | Edit mode |
 |---|---|---|
-| **Fn / Sym** | Move up / down | Change the value (table above) |
-| **W / 2** | Move left / right: step 32 → page 2; past either end, back to the table. **Hold** to keep moving along the steps (stops at step 1 / 32) | Tempo −1 / +1 BPM (hold to repeat) |
-| **Q / 1** | Tempo −1 / +1 BPM (hold to repeat, 30–300) | Move left / right (same as W / 2 in navigate mode) |
-| **GPIO0** | Enter / leave edit mode | |
-| **Aa** (caps) | Play / stop | |
+| **↑ / ↓** (Fn / Sym) | Move up / down | Change the value (table above) |
+| **← / →** (W / 2) | Move left / right: step 32 → page 2; past either end, back to the table. **Hold** to keep moving along the steps (stops at step 1 / 32) | Tempo −1 / +1 BPM (hold to repeat) |
+| **< / >** (Q / 1) | Tempo −1 / +1 BPM (hold to repeat, 30–300) | Move left / right (same as ← / → in navigate mode) |
+| **E** (GPIO0) | Enter / leave edit mode | |
+| **▶** (Aa, caps) | Play / stop | |
 
 - While the sequencer runs, a green ▶ shows in the header on every screen,
   and the current beat is highlighted on the sequencer screen.
@@ -252,10 +263,10 @@ times the step plays, one bit per time: 8 = 1st, 4 = 2nd, 2 = 3rd, 1 = 4th.
   whether it's on isn't saved. Stopping the sequencer leaves them as they
   are, ready for the next start; switching slots turns them all off. You can
   also switch them on or off while it's stopped.
-- **GPIO14** (panic) stops the sequencer, silences all notes and turns all
+- **W** (GPIO14, panic) stops the sequencer, silences all notes and turns all
   `T` buttons off.
-- Steps, settings and tempo are part of the slot: save them with **GPIO14
-  hold 5 s** like any other edit.
+- Steps, settings and tempo are part of the slot: save them by holding **W**
+  (GPIO14) for 5 s, like any other edit.
 
 ### Syncing two boards
 
@@ -268,8 +279,8 @@ board (remembered across restarts):
 - **Follower** (`F`, green while it hears a leader, yellow when not): plays
   at the leader's tempo, locked to its steps, bars and 1–4 repeat count. When
   the leader starts or stops, the follower does too.
-- On a follower, **caps** joins or leaves the leader's playback (it comes back
-  in time); **GPIO14** stops it until caps is pressed again. With no leader
+- On a follower, **▶** (caps) joins or leaves the leader's playback (it comes back
+  in time); **W** (GPIO14) stops it until ▶ is pressed again. With no leader
   around, a follower works on its own.
 - Both boards must be on the same Wi-Fi network (or at least the same
   channel). A follower keeps its Wi-Fi radio awake for timely messages, which
@@ -278,8 +289,8 @@ board (remembered across restarts):
 ## USB MIDI
 
 Normally the USB port is used for flashing and logs. To use it as a **USB MIDI
-device** instead, **hold GPIO14 while the board starts** (power on, or press
-RST while holding GPIO14). A "USB MIDI on" message confirms it.
+device** instead, **hold W (GPIO14) while the board starts** (power on, or press
+RST while holding W). A "USB MIDI on" message confirms it.
 
 - MIDI goes over **USB while a computer or other USB host is connected**, and
   over Bluetooth otherwise.
