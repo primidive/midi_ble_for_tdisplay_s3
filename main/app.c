@@ -689,7 +689,7 @@ static void show_msg(ble_msg_t m)
 #define A_HOLD_MS   1000
 #define PITCH_MAX   48
 static bool s_a_down, s_a_long;                   /* A key held / its long press used */
-static uint8_t s_perf_base[4][NUM_BUTTONS];       /* the notes at pitch 0 */
+static uint16_t s_perf_base[4][NUM_BUTTONS];      /* the notes at pitch 0 (same type as preset.v) */
 static bool s_perf_base_dirty;                    /* s.dirty at pitch 0 */
 static int s_perf_grid_row;                       /* grid row to return to from the pitch */
 static void load_slot(int slot);
@@ -698,6 +698,7 @@ static void request_slot(int slot);
 /* The current notes become pitch 0 (entering the mode, slot loaded, saved) */
 static void perf_rebase(void)
 {
+    _Static_assert(sizeof(s_perf_base) == 4 * sizeof(s.preset.v[0]), "s_perf_base must match preset.v");
     memcpy(s_perf_base, &s.preset.v[P_NOTE0], sizeof(s_perf_base));
     s_perf_base_dirty = s.dirty;
     s.pitch = 0;
@@ -981,7 +982,7 @@ static void edit_value(int step)
 
     for (int o = 0; o < NUM_BUTTONS; o++) {
         if (changed & (1u << o)) {
-            s.preset.v[p][o] = (uint8_t)v;      /* patch: one patch per MIDI channel */
+            s.preset.v[p][o] = (uint16_t)v;     /* patch: one patch per MIDI channel */
         }
     }
     s.dirty = true;

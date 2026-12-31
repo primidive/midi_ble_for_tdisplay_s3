@@ -10,6 +10,11 @@ device or in a web browser.
 
 <!-- Add a photo of the controller here: ![Controller](docs/photo.jpg) -->
 
+**New to the controller? Read the [user guide](docs/USER_GUIDE.md)**, with
+pictures of every screen.
+
+![Performance mode](docs/images/20_perf_nav.png)
+
 ## Features
 
 - **Bluetooth LE MIDI** – works with any BLE MIDI host (e.g. macOS, iOS/iPadOS);
@@ -42,16 +47,21 @@ device or in a web browser.
 
 Requires [ESP-IDF](https://docs.espressif.com/projects/esp-idf/) **v6.1** (target `esp32s3`).
 
-1. **Wi-Fi details** are read from environment variables at build time, so they
-   never end up in the source code or git. Add to `~/.zshrc` (or your shell's
-   startup file):
+1. **Wi-Fi details**: type your network name and password into
+   `main/user_config.h` (2.4 GHz networks only; names are case-sensitive):
 
-   ```sh
-   export WIFI_SSID='YourNetwork'
-   export WIFI_PASSWORD='your-password'
+   ```c
+   #define USER_WIFI_SSID      "YourNetwork"
+   #define USER_WIFI_PASSWORD  "your-password"
    ```
 
-2. **Settings**: `main/user_config.h` holds the battery capacity and charge
+   **Sharing your copy** (e.g. a fork on GitHub)? Leave them empty there and
+   create `main/user_secrets.h` with the same two lines instead. That file is
+   in `.gitignore`, so it never goes into git, and it overrides
+   `user_config.h` when it exists. Either way the details are compiled into
+   the firmware, so don't share built `.bin` files.
+
+2. **Settings**: `main/user_config.h` also holds the battery capacity and charge
    current. Per-board settings are set with `idf.py menuconfig` → *Device
    network settings*: **Bluetooth MIDI name**, hostname, **CardKB2 pins**
    (default 43/44, the board's connector), **OTA upload password** and default
@@ -299,7 +309,7 @@ B16    48   20   20   20   33    2   90
 |---|---|
 | `TITLE` | Song name shown at the top of the screen (up to 31 characters) |
 | N1–N4 | Notes 21–108 (60 = middle C); 20 = no note |
-| PAT | Patch 1–128 (129+ = extra patches from the table in `main/midi_init.h`); 0 = none |
+| PAT | Patch 1–128 (129–271 = extra patches from the table in `main/midi_init.h`); 0 = none. Sound names for GeneralUser GS: [user guide, section 13](docs/USER_GUIDE.md#13-patch-numbers-with-generaluser-gs) |
 | CH | MIDI channel 1–16 |
 | VEL | Note velocity 0–127; 0 = silent |
 | `BPM` | Sequencer tempo for this song, 30–300 (default 120) |
@@ -341,7 +351,9 @@ curl -X PUT -H "X-OTA-Password: <password>" --data-binary @slot05.txt \
 | `main/battery.c` | Battery level and charging estimate |
 | `main/wifi.c` | Wi-Fi and `tdisplay-s3.local` name |
 | `main/midi_init.h` | Default presets (including sequencer data) and the extra patch table |
-| `main/user_config.h` | User settings |
+| `main/user_config.h` | User settings (Wi-Fi, battery); `main/user_secrets.h` (not in git) overrides the Wi-Fi details |
+| `docs/USER_GUIDE.md`, `docs/images/` | User guide with screen pictures |
+| `tools/screenshots/` | Renders the screen pictures from the real drawing code (see its README) |
 | `partitions.csv` | Flash layout: two 4 MB firmware slots + 1 MB preset storage |
 
 ## License

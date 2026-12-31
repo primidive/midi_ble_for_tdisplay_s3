@@ -74,12 +74,8 @@ static void format_cell(const app_state_t *a, int param, int b, char *out, size_
     case P_PATCH:
         if (v == 0) {
             snprintf(out, len, "--");
-        } else if (v < PATCH_EXTRA) {
-            snprintf(out, len, "%d", v);
         } else {
-            /* Extra-table patch: show the program number the original
-               Arduino sketch would have sent (patch - 1), e.g. 170 -> 169 */
-            snprintf(out, len, "%d", v - 1);
+            snprintf(out, len, "%d", v);    /* same number as in the slot files */
         }
         break;
     case P_CHANNEL:
@@ -404,7 +400,7 @@ static void render_info(const app_state_t *a)
         "Play 1-8   Spc l p 0   n j i 8",
         "Play 9-16  v g y 6     x d r 4",
         "Move  Fn/Sym up/down  w/2 left/right",
-        "Edit GPIO0  Fn/Sym +/-1  w/2 -/+10",
+        "Edit GPIO0  Fn/Sym +/-1  q/1 -/+10",
         "View Del Slot q/1 Notes a Panic GPIO14",
         "Save: hold GPIO14 5 s   Seq play: Aa",
         "Seq: w/2 past VEL/N1 q/1 BPM Sync Ent",

@@ -13,3 +13,6 @@ presets_backup/
 *.sf2
 # vim swap files
 *.swp
+
+# Your own Wi-Fi details (see main/user_config.h) - never commit
+main/user_secrets.h

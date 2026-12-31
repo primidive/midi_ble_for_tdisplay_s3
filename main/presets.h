@@ -20,7 +20,7 @@ enum {
     P_NOTE1,
     P_NOTE2,
     P_NOTE3,
-    P_PATCH,        /* 1-128 = program 1-128; 129-255 = extra patch table entry 1-127 */
+    P_PATCH,        /* 1-128 = program 1-128; 129-PATCH_MAX = extra patch table entry */
     P_CHANNEL,      /* MIDI channel 1-16 */
     P_VOL,          /* note velocity 0-127 (0 = silent) */
     P_ARP,          /* reserved (unused, as in the original) */
@@ -31,7 +31,7 @@ enum {
 #define NOTE_MIN      21    /* A0  */
 #define NOTE_MAX      108   /* C8  */
 #define PATCH_MIN     1
-#define PATCH_MAX     255
+#define PATCH_MAX     271   /* 128 + the entries in patch_array (midi_init.h) */
 #define PATCH_EXTRA   129   /* first patch number that maps to the extra table */
 
 #define PRESET_TITLE_MAX  31       /* song title length (characters) */
@@ -40,7 +40,7 @@ enum {
 #define NUM_STEPS_OLD     16        /* files from before: 16 steps, repeated to fill 32 */
 
 typedef struct {
-    uint8_t v[NUM_PARAMS][NUM_BUTTONS];
+    uint16_t v[NUM_PARAMS][NUM_BUTTONS];   /* 16 bits: patches go above 255 */
     char title[PRESET_TITLE_MAX + 1];   /* song title, shown at the top of the screen */
     uint16_t bpm;                       /* sequencer tempo for this song */
     uint8_t seq[NUM_BUTTONS][NUM_STEPS];/* sequencer steps, see SEQ_* below */
@@ -120,4 +120,4 @@ void presets_set_changed_cb(presets_changed_cb_t cb);
 
 /* Translate a patch number into program change + bank select.
  * Returns false for patch 0 (no program change). */
-bool presets_patch_lookup(uint8_t patch, uint8_t *program, uint8_t *bank_msb);
+bool presets_patch_lookup(int patch, uint8_t *program, uint8_t *bank_msb);

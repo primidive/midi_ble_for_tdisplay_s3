@@ -26,7 +26,7 @@ static const char *TAG = "presets";
 #undef numButtons
 #undef numCols
 
-typedef const uint8_t factory_table_t[NUM_BUTTONS][NUM_COLS];
+typedef const uint16_t factory_table_t[NUM_BUTTONS][NUM_COLS];
 static factory_table_t *const s_factory[NUM_SLOTS] = {
     &dataStore1,  &dataStore2,  &dataStore3,  &dataStore4,  &dataStore5,  &dataStore6,  &dataStore7,  &dataStore8,
     &dataStore9,  &dataStore10, &dataStore11, &dataStore12, &dataStore13, &dataStore14, &dataStore15, &dataStore16,
@@ -107,7 +107,7 @@ size_t presets_format(int slot, const preset_t *p, char *buf, size_t len)
 {
     size_t n = snprintf(buf, len,
         "# Slot %d - MIDI controller preset (edit and save; rows = buttons 1-16)\n"
-        "# N1-N4 = notes 21-108 (20 = no note), PAT = patch 1-128 (129+ = extra patch\n"
+        "# N1-N4 = notes 21-108 (20 = no note), PAT = patch 1-128 (129-271 = extra patch\n"
         "# table in midi_init.h, 0 = none), CH = MIDI channel 1-16, VEL = note velocity 0-127 (0 = silent)\n"
         "# TITLE = song name shown at the top of the screen (up to 31 characters)\n"
         "# SEQ = sequencer steps 1-32: + = every time, - = never, or a hex digit 0-F\n"
@@ -147,7 +147,7 @@ size_t presets_format(int slot, const preset_t *p, char *buf, size_t len)
 bool presets_parse(const char *text, preset_t *out, char *err, size_t errlen)
 {
     static const int lo[NUM_COLS] = {0, 0, 0, 0, 0, 1, 0};
-    static const int hi[NUM_COLS] = {127, 127, 127, 127, 255, 16, 127};
+    static const int hi[NUM_COLS] = {127, 127, 127, 127, PATCH_MAX, 16, 127};
     static const char *const names[NUM_COLS] = {"N1", "N2", "N3", "N4", "PAT", "CH", "VEL"};
     bool seen[NUM_BUTTONS] = {0};
     int next = 0, line_no = 0;
@@ -247,7 +247,7 @@ bool presets_parse(const char *text, preset_t *out, char *err, size_t errlen)
                 snprintf(err, errlen, "line %d (B%d): %s must be %d-%d", line_no, b + 1, names[c], lo[c], hi[c]);
                 return false;
             }
-            out->v[c][b] = (uint8_t)v;
+            out->v[c][b] = (uint16_t)v;
             s = end;
         }
         while (isspace((unsigned char)*s)) s++;
@@ -579,9 +579,12 @@ void presets_set_last_slot(int slot)
     nvs_commit(s_nvs);
 }
 
-bool presets_patch_lookup(uint8_t patch, uint8_t *program, uint8_t *bank_msb)
+_Static_assert(PATCH_EXTRA + sizeof(patch_array) / sizeof(patch_array[0]) - 1 == PATCH_MAX,
+               "PATCH_MAX must match the number of entries in patch_array");
+
+bool presets_patch_lookup(int patch, uint8_t *program, uint8_t *bank_msb)
 {
-    if (patch == 0) {
+    if (patch <= 0 || patch > PATCH_MAX) {
         return false;
     }
     if (patch < PATCH_EXTRA) {

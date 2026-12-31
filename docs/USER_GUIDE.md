@@ -1,0 +1,627 @@
+# User guide
+
+This guide shows how to play, edit and perform with the BLE MIDI controller
+(a LilyGO T-Display S3 with an M5Stack CardKB2 keyboard). Every picture is
+an exact copy of what the screen shows.
+
+**Contents**
+
+1. [Getting started](#1-getting-started)
+2. [The keys](#2-the-keys)
+3. [The top row of the screen](#3-the-top-row-of-the-screen)
+4. [The button table](#4-the-button-table)
+5. [Slots, saving and discarding](#5-slots-saving-and-discarding)
+6. [The sequencer](#6-the-sequencer)
+7. [Performance mode](#7-performance-mode)
+8. [The INFO screen](#8-the-info-screen)
+9. [Bluetooth and USB MIDI](#9-bluetooth-and-usb-midi)
+10. [Syncing two boards](#10-syncing-two-boards)
+11. [Wi-Fi: updates and the web editor](#11-wi-fi-updates-and-the-web-editor)
+12. [Quick reference](#12-quick-reference)
+13. [Patch numbers with GeneralUser GS](#13-patch-numbers-with-generaluser-gs)
+    ([drum sounds in each kit](#drum-sounds-in-each-kit))
+
+---
+
+## 1. Getting started
+
+1. **Set the keyboard to UART mode** (once): on the CardKB2 press
+   **Fn + Sym + 2**.
+2. **Connect the keyboard** to the T-Display's 4-pin connector with the Grove
+   cable. Either way round works.
+3. **Switch on**: plug in USB, or switch on the battery. After a few seconds
+   the button table appears.
+4. **Connect over Bluetooth MIDI** from your computer, tablet or phone. The
+   controller appears under its Bluetooth name (for example *BLE MIDI DEV0*).
+   On a Mac use *Audio MIDI Setup → Window → Show MIDI Studio → Bluetooth*; on
+   an iPad or iPhone connect from inside your music app. The square at the top
+   of the screen turns light blue when connected. The pairing is remembered.
+5. **Play**: each of the 16 play keys plays a chord.
+
+The controller has **32 slots**, one per song. Each slot holds the 16 buttons'
+chords and sounds, a song title, a tempo and a sequencer pattern.
+
+---
+
+## 2. The keys
+
+### Play keys
+
+The 16 play keys form a 4×4 block on the keyboard. Each column of four keys
+is four buttons in a row, with button 1 (Space) at the bottom right:
+
+```
+key:button, as they sit on the keyboard (top row = number keys)
+
+  4:16    6:12    8:8     0:4
+  R:15    Y:11    I:7     P:3
+  D:14    G:10    J:6     L:2
+  X:13    V:9     N:5     Space:1
+```
+
+Press a key to start its chord and release it to stop.
+
+### Control keys
+
+| Key | What it does |
+|---|---|
+| **Fn / Sym** | Up / down (the ↑ ↓ arrows in on-screen hints) |
+| **W / 2** | Left / right (the ← → arrows) |
+| **Q / 1** | Previous / next slot (on the sequencer screen: tempo) |
+| **A** | Note names: sharps → flats → numbers. **Hold 1 s:** performance mode. On-screen hints show this key as **#** |
+| **Aa** (caps) | Sequencer play / stop |
+| **Enter** | Sync: off → leader → follower |
+| **Del** | Switch between the button table and the INFO screen |
+
+### The two buttons on the board
+
+| Button | What it does |
+|---|---|
+| **GPIO0** (shown as **E** in on-screen hints) | Edit mode on / off |
+| **GPIO14** | **Panic**: stops the sequencer and silences every note. **Hold 5 s: save** the slot's changes to flash |
+
+> **Edit mode swaps two pairs of keys.** While editing (outside performance
+> mode), **Q and W swap roles, and so do 1 and 2**. The sections below say
+> which key does what in each mode.
+
+---
+
+## 3. The top row of the screen
+
+![The button table in navigate mode](images/01_table_nav.png)
+
+From left to right:
+
+| Part | Meaning |
+|---|---|
+| **S01** | Slot number (1–32). A small yellow **\*** after it means unsaved changes |
+| **Square** | Bluetooth: grey = waiting, yellow = connecting, light blue = connected. A **U** in it = USB MIDI (green square: a computer is connected over USB) |
+| **L / F** | Sync leader (orange **L**) or follower (**F**), only when sync is on |
+| **▶** | Green triangle: the sequencer is playing |
+| **Title** | The song title (on the sequencer screen and in performance mode: tempo and repeat, e.g. `236BPM 3/4`) |
+| **NAV / EDIT / PERF** | Navigate mode, edit mode (red), performance mode (yellow; red while editing) |
+| **Battery** | Charge level, or a lightning bolt while charging |
+
+---
+
+## 4. The button table
+
+The main screen lists the 16 buttons, 8 at a time:
+
+| Column | Meaning |
+|---|---|
+| **#** | Button number |
+| **N1–N4** | The chord's notes (`--` = no note) |
+| **PAT** | Patch (sound): 1–128, or 129–271 for extra patches. See the [patch list for GeneralUser GS](#13-patch-numbers-with-generaluser-gs) |
+| **CH** | MIDI channel 1–16 (channel 10 is usually drums) |
+| **VEL** | Velocity (loudness) 0–127 |
+
+### Moving around (navigate mode)
+
+The blue box is the selection. **Fn / Sym** move it up and down; going past
+button 8 shows buttons 9–16:
+
+![Buttons 9-16 with PAT selected](images/05_table_page2.png)
+
+**W / 2** move left and right. Moving right of VEL (or left of N1) opens the
+[sequencer screen](#6-the-sequencer).
+
+### Playing
+
+The number of every button you're holding lights up yellow:
+
+![Buttons 1 and 3 being played](images/03_table_playing.png)
+
+### Note names
+
+Press **A** to switch between sharps (C#4), flats (Db4) and MIDI note numbers
+(60 = middle C):
+
+![Notes shown as numbers](images/04_table_numbers.png)
+
+### Editing
+
+Press **GPIO0** for edit mode: the header shows **EDIT** and the selection
+turns red. Changes are made in memory straight away, and the yellow **\***
+shows there are unsaved changes:
+
+![Editing N3 of button 6](images/02_table_edit.png)
+
+| Key (edit mode) | Change |
+|---|---|
+| **Fn / Sym** | Value +1 / −1 |
+| **Q / 1** | Notes −12 / +12 (an octave); PAT, CH, VEL −10 / +10 |
+| **W / 2** | Move left / right between N1 and VEL |
+| **GPIO0** | Back to navigate mode |
+
+Holding a button while you edit it re-plays it with the new sound. Changing
+a patch also changes every button with the same channel and patch, because a
+MIDI channel plays one sound at a time. Below the lowest note (21), a note
+becomes `--` (no note).
+
+---
+
+## 5. Slots, saving and discarding
+
+**Q / 1** go to the previous / next slot (in navigate mode).
+
+**Saving:** hold **GPIO14** for 5 seconds. The slot's changes are written to
+flash and the **\*** disappears:
+
+![Saved to flash](images/42_popup_saved.png)
+
+**Changing slot with unsaved changes** asks first. Choose with **W** (Cancel)
+or **2** (Continue), then press **#** (the A key). Cancel is selected at first:
+
+![Discard dialog with Cancel selected](images/40_confirm_cancel.png)
+
+![Discard dialog with Continue selected](images/41_confirm_continue.png)
+
+*Continue* drops the changes and switches slot:
+
+![Edits discarded](images/43_popup_discarded.png)
+
+---
+
+## 6. The sequencer
+
+Each slot has a 32-step sequencer: 2 bars of 16th notes for each button. A
+step plays the button's chord, or a drum sound. The 32 steps repeat 4 times
+in a loop (8 bars), and each step can play on chosen repeats.
+
+Press **Aa** (caps) to start and stop it. It keeps playing on every screen
+(look for the green ▶).
+
+### Steps page
+
+Move right of VEL (or left of N1) in navigate mode. The beat being played is
+highlighted, and the header shows the tempo and which of the 4 repeats is
+playing:
+
+![Sequencer steps while playing](images/10_seq_steps_playing.png)
+
+| Step | Plays on |
+|---|---|
+| `+` | every repeat |
+| `-` | never |
+| `0`–`F` | chosen repeats, one bit each: 8 = 1st, 4 = 2nd, 2 = 3rd, 1 = 4th. E.g. `A` = 1st and 3rd, `5` = 2nd and 4th, `8` = 1st only |
+
+A green button number means a toggle (`T`) button is switched on (see below).
+
+### Settings page
+
+Move right past step 32 for each button's settings:
+
+![Sequencer settings](images/12_seq_settings.png)
+
+| Column | Meaning |
+|---|---|
+| **M** | Mode: **A** (cyan) plays by itself; **H** (yellow) plays only while the button is held; **T** toggles: a press switches its steps on (green **T**) or off (grey **T**) |
+| **G%** | Gate: how much of each step the notes sound, 5–95 % |
+| **DR** | **B** = the button's chord, or a drum note 27–87 sent on channel 10 |
+| **VEL** | Velocity of the sequencer's notes |
+
+On this screen, `H` and `T` buttons don't play their chord when pressed:
+holding an `H` button lets its steps play, and pressing a `T` button switches
+its steps on or off. `T` buttons stay on when the sequencer stops; changing
+slot or panic switches them off.
+
+### Editing the sequencer
+
+Press **GPIO0** to edit:
+
+![Editing a step](images/11_seq_steps_edit.png)
+
+![Editing a mode](images/13_seq_settings_edit.png)
+
+| Key | Navigate mode | Edit mode |
+|---|---|---|
+| **Fn / Sym** | Up / down | Change the value: steps go `-` → `+` → `F` … `0` (down) and back (up); modes go `A` → `H` → `T` (down) and back; G% ±5; DR; VEL ±1 |
+| **W / 2** | Left / right (hold to keep moving); past either end, back to the table | Tempo −1 / +1 BPM (hold to repeat) |
+| **Q / 1** | Tempo −1 / +1 BPM (hold to repeat) | Left / right |
+
+The steps, settings and tempo are part of the slot: save them with **GPIO14**
+held 5 s.
+
+---
+
+## 7. Performance mode
+
+Performance mode is for playing live. Nothing can be changed by accident:
+only the **pitch** (transpose) and the buttons' sequencer **modes** can be
+edited.
+
+**Hold A for 1 second** to enter it, and again to leave:
+
+![Performance mode pop-up](images/24_perf_popup.png)
+
+![Performance mode while the sequencer plays](images/20_perf_nav.png)
+
+- **Left:** the song title, the **pitch**, and 8 squares for the beats of the
+  2 bars. The beat being played lights up green.
+- **Right:** a 4×4 grid of the buttons: 1–4 along the bottom row, then
+  5–8, 9–12, and 13–16 along the top. A button with sequencer steps shows its mode:
+  `A`, `H` or `T` (green `T` = switched on).
+- **Bottom:** what the keys do right now.
+
+### Pitch
+
+With the pitch selected (blue frame), press **GPIO0** (**E**) to edit it. The
+frame and **PERF** turn red:
+
+![Editing the pitch](images/21_perf_pitch_edit.png)
+
+| Key | Pitch |
+|---|---|
+| **Fn / Sym** (↑ ↓) | +1 / −1 semitone |
+| **W / 2** (← →) | −12 / +12 (an octave) |
+| **GPIO0** (E) | Done |
+
+The pitch (−48 to +48) moves every note of the slot at once, including held
+buttons and the sequencer's notes. Buttons on channel 10 and drum notes don't
+move. The change is in memory only: leaving performance mode or changing slot
+puts the notes back, unless you saved them (**GPIO14** held 5 s).
+
+### Button modes
+
+Press **→** (2) to move from the pitch into the grid, and the arrows to move
+around it. **←** from the left column goes back to the pitch:
+
+![A grid square selected](images/22_perf_grid_nav.png)
+
+Press **GPIO0** (**E**) to edit the selected button's mode, then **Sym** (↓)
+for `A` → `H` → `T` and **Fn** (↑) back. Buttons without steps can't be
+edited:
+
+![Editing a button's mode](images/23_perf_grid_edit.png)
+
+### Other keys in performance mode
+
+| Key | What it does |
+|---|---|
+| **Q / 1** | Previous / next slot, also while the sequencer plays (asks first if there are unsaved changes) |
+| **Play keys** | Play, as on the sequencer screen: `H` buttons play their steps while held, `T` buttons toggle, `A` buttons play their chord |
+| **Aa**, **Enter**, **GPIO14** | Play / stop, sync and panic / save, as usual |
+
+---
+
+## 8. The INFO screen
+
+Press **Del** to switch between the button table and the INFO screen:
+
+![The INFO screen](images/30_info.png)
+
+It shows the firmware version, the song, the Bluetooth name and state, sync,
+the Wi-Fi address and the keyboard, followed by a short key summary. A problem
+(for example a slot file that couldn't be read, or Wi-Fi trouble) appears in
+yellow below the keyboard line.
+
+---
+
+## 9. Bluetooth and USB MIDI
+
+The square in the top row shows the Bluetooth state: grey while waiting for a
+connection, yellow while connecting, light blue when connected:
+
+![Waiting for a Bluetooth connection](images/45_ble_waiting.png)
+
+![Bluetooth connecting](images/44_popup_ble_connecting.png)
+
+**USB MIDI:** hold **GPIO14** while the board starts (power on, or press RST
+while holding GPIO14). The square shows a **U**, green while a computer is
+connected. MIDI then goes over USB while a computer is connected, and over
+Bluetooth otherwise. A normal start goes back to Bluetooth only.
+
+![USB MIDI connected](images/53_usb_midi.png)
+
+---
+
+## 10. Syncing two boards
+
+Two or more boards can play their sequencers in time over Wi-Fi. Both must be
+on the same Wi-Fi network. Press **Enter** on each board to choose **off →
+leader → follower** (remembered after a restart).
+
+The **leader** shows an orange **L** and plays as normal:
+
+![Sync leader](images/50_sync_leader.png)
+
+A **follower** shows **F**: green while it hears the leader, yellow when it
+doesn't. It plays at the leader's tempo, locked to its beats, bars and
+repeats, and starts and stops with it:
+
+![Sync follower playing along](images/51_sync_follower.png)
+
+![Follower with no leader](images/52_sync_follower_no_leader.png)
+
+- On a follower, **Aa** leaves or rejoins the leader's playback, coming back
+  in time.
+- Only the timing is shared. Each board keeps its own slot, sounds, steps,
+  toggles and pitch, so two boards can play different parts of a song.
+- Use only one leader at a time.
+
+---
+
+## 11. Wi-Fi: updates and the web editor
+
+**Firmware updates** arrive over Wi-Fi. The screen shows the progress, and
+the board restarts by itself when it's done. If the new firmware can't
+connect to Wi-Fi, the board goes back to the previous version automatically.
+
+![Firmware update in progress](images/60_ota_progress.png)
+
+**Editing slots in a browser:** open `http://tdisplay-s3.local/presets` (the
+board's name and address are on the [INFO screen](#8-the-info-screen)),
+choose a slot, edit its text and press *Save to device*. The board loads the
+new version straight away. The file format is described in the
+[README](../README.md#presets).
+
+---
+
+## 12. Quick reference
+
+| Key | Navigate | Edit (GPIO0) | Performance mode |
+|---|---|---|---|
+| **Play keys** | Play chords | Play (re-plays while editing that button) | Play (sequencer-screen rules) |
+| **Fn / Sym** | Up / down | Value +1 / −1 | Move; editing: pitch ±1 / mode |
+| **W / 2** | Left / right | Table: move between columns. Sequencer: tempo ∓1 | Move; editing the pitch: ∓12 |
+| **Q / 1** | Slot ∓1 (sequencer screen: tempo ∓1) | Table: ∓12 notes / ∓10 others. Sequencer: move | Slot ∓1 |
+| **A** | Note names | Note names | Note names |
+| **A** held 1 s | Performance mode | Performance mode | Leave performance mode |
+| **Aa** | Sequencer play / stop | Same | Same |
+| **Enter** | Sync off / leader / follower | Same | Same |
+| **Del** | Table ↔ INFO | Table ↔ INFO | – |
+| **GPIO0** | Edit mode | Navigate mode | Edit pitch / mode on / off |
+| **GPIO14** | Panic | Panic | Panic |
+| **GPIO14** held 5 s | Save | Save | Save |
+
+---
+
+## 13. Patch numbers with GeneralUser GS
+
+This lists the sound each **PAT** number plays with the SoundFont
+**GeneralUser GS SoftSynth v1.44** (`GeneralUser GS SoftSynth v1.44.sf2`),
+for example in a FluidSynth-based synth app.
+All of it is also on one
+**[printable landscape page (PDF)](patches_generaluser_gs.pdf)**.
+
+**Patches 1–128** are the 128 General MIDI sounds (program 1–128). The
+controller sends them with bank 81 (the board setting *Bank select MSB*,
+chosen for a Roland instrument). GeneralUser GS has no bank 81, so
+FluidSynth-based synths play bank 0, the sounds below. Set the bank to 0
+(`idf.py menuconfig` → *MIDI controller settings*) to ask for them directly.
+
+| PAT | Sound | PAT | Sound | PAT | Sound | PAT | Sound |
+|---|---|---|---|---|---|---|---|
+| 1 | Stereo Grand | 33 | Acoustic Bass | 65 | Soprano Sax | 97 | Ice Rain |
+| 2 | Bright Grand | 34 | Finger Bass | 66 | Alto Sax | 98 | Soundtrack |
+| 3 | Electric Grand | 35 | Pick Bass | 67 | Tenor Sax | 99 | Crystal |
+| 4 | Honky-Tonk | 36 | Fretless Bass | 68 | Baritone Sax | 100 | Atmosphere |
+| 5 | Tine Electric Piano | 37 | Slap Bass 1 | 69 | Oboe | 101 | Brightness |
+| 6 | FM Electric Piano | 38 | Slap Bass 2 | 70 | English Horn | 102 | Goblin |
+| 7 | Harpsichord | 39 | Synth Bass 1 | 71 | Bassoon | 103 | Echo Drops |
+| 8 | Clavinet | 40 | Synth Bass 2 | 72 | Clarinet | 104 | Star Theme |
+| 9 | Celeste | 41 | Violin | 73 | Piccolo | 105 | Sitar |
+| 10 | Glockenspiel | 42 | Viola | 74 | Flute | 106 | Banjo |
+| 11 | Music Box | 43 | Cello | 75 | Recorder | 107 | Shamisen |
+| 12 | Vibraphone | 44 | Double Bass | 76 | Pan Flute | 108 | Koto |
+| 13 | Marimba | 45 | Stereo Strings Trem | 77 | Bottle Blow | 109 | Kalimba |
+| 14 | Xylophone | 46 | Pizzicato Strings | 78 | Shakuhachi | 110 | Bagpipes |
+| 15 | Tubular Bells | 47 | Orchestral Harp | 79 | Irish Tin Whistle | 111 | Fiddle |
+| 16 | Dulcimer | 48 | Timpani | 80 | Ocarina | 112 | Shenai |
+| 17 | Tonewheel Organ | 49 | Stereo Strings Fast | 81 | Square Lead | 113 | Tinker Bell |
+| 18 | Percussive Organ | 50 | Stereo Strings Slow | 82 | Saw Lead | 114 | Agogo |
+| 19 | Rock Organ | 51 | Synth Strings 1 | 83 | Synth Calliope | 115 | Steel Drums |
+| 20 | Pipe Organ | 52 | Synth Strings 2 | 84 | Chiffer Lead | 116 | Wood Block |
+| 21 | Reed Organ | 53 | Concert Choir | 85 | Charang | 117 | Taiko Drum |
+| 22 | Accordian | 54 | Voice Oohs | 86 | Solo Vox | 118 | Melodic Tom |
+| 23 | Harmonica | 55 | Synth Voice | 87 | 5th Saw Wave | 119 | Synth Drum |
+| 24 | Bandoneon | 56 | Orchestra Hit | 88 | Bass & Lead | 120 | Reverse Cymbal |
+| 25 | Nylon Guitar | 57 | Trumpet | 89 | Fantasia | 121 | Fret Noise |
+| 26 | Steel Guitar | 58 | Trombone | 90 | Warm Pad | 122 | Breath Noise |
+| 27 | Jazz Guitar | 59 | Tuba | 91 | Polysynth | 123 | Seashore |
+| 28 | Clean Guitar | 60 | Muted Trumpet | 92 | Space Voice | 124 | Birds |
+| 29 | Muted Guitar | 61 | French Horns | 93 | Bowed Glass | 125 | Telephone 1 |
+| 30 | Overdrive Guitar | 62 | Brass Section | 94 | Metal Pad | 126 | Helicopter |
+| 31 | Distortion Guitar | 63 | Synth Brass 1 | 95 | Halo Pad | 127 | Applause |
+| 32 | Guitar Harmonics | 64 | Synth Brass 2 | 96 | Sweep Pad | 128 | Gun Shot |
+
+**Patches 129–271** come from the extra-patch table (`patch_array` in
+`main/midi_init.h`): each is a program and bank. Together with patches
+1–128 and the drum kits below, they reach all 275 presets in GeneralUser GS.
+PAT 261–271 are the drum kits again (bank 120), for playing a drum kit on
+any channel, not just 10. A † means GeneralUser GS has no sound at that
+bank, so the synth falls back to the bank-0 sound of the same program,
+shown here.
+
+| PAT | Bank | Prog | Sound | PAT | Bank | Prog | Sound |
+|---|---|---|---|---|---|---|---|
+| 129 | 1 | 39 | Synth Bass 101 | 201 | 8 | 63 | Synth Brass 3 |
+| 130 | 1 | 45 | Mono Strings Trem | 202 | 8 | 64 | Synth Brass 4 |
+| 131 | 1 | 49 | Mono Strings Fast | 203 | 8 | 81 | Sine Wave |
+| 132 | 1 | 50 | Mono Strings Slow | 204 | 8 | 82 | Doctor Solo |
+| 133 | 1 | 53 | Concert Choir † | 205 | 8 | 108 | Taisho Koto |
+| 134 | 1 | 58 | Trombone 2 | 206 | 8 | 116 | Castanets |
+| 135 | 1 | 61 | Solo French Horn | 207 | 8 | 117 | Concert Bass Drum |
+| 136 | 1 | 62 | Brass Section † | 208 | 8 | 118 | Melodic Tom 2 |
+| 137 | 1 | 81 | Square Wave | 209 | 8 | 119 | 808 Tom |
+| 138 | 1 | 82 | Saw Wave | 210 | 8 | 126 | Starship |
+| 139 | 1 | 99 | Synth Mallet | 211 | 9 | 15 | Carillon |
+| 140 | 1 | 121 | Cut Noise | 212 | 9 | 126 | Burst Noise |
+| 141 | 1 | 122 | Fl. Key Click | 213 | 11 | 1 | Piano & Str.-Fade |
+| 142 | 1 | 123 | Rain | 214 | 11 | 2 | Piano & Str.-Sus |
+| 143 | 1 | 124 | Dog | 215 | 11 | 5 | Tine & FM EPs |
+| 144 | 1 | 125 | Telephone 2 | 216 | 11 | 6 | Piano & FM EP |
+| 145 | 1 | 126 | Car-Engine | 217 | 11 | 9 | Tinkling Bells |
+| 146 | 1 | 127 | Laughing | 218 | 11 | 15 | Bell Tower |
+| 147 | 1 | 128 | Machine Gun | 219 | 11 | 39 | Techno Bass |
+| 148 | 2 | 45 | Stereo Strings Trem † | 220 | 11 | 40 | Pulse Bass |
+| 149 | 2 | 49 | Stereo Strings Fast † | 221 | 11 | 50 | Stereo Strings Velo |
+| 150 | 2 | 50 | Stereo Strings Slow † | 222 | 11 | 51 | Synth Strings 4 |
+| 151 | 2 | 103 | Echo Pan | 223 | 11 | 52 | Synth Strings 5 |
+| 152 | 2 | 121 | String Slap | 224 | 11 | 62 | Brass Section 3 |
+| 153 | 2 | 123 | Thunder | 225 | 11 | 79 | Whistlin' |
+| 154 | 2 | 124 | Horse Gallop | 226 | 11 | 82 | Sawtooth Stab |
+| 155 | 2 | 125 | Door Creaking | 227 | 11 | 88 | Doctor's Solo |
+| 156 | 2 | 126 | Car-Stop | 228 | 11 | 89 | Harpsi Pad |
+| 157 | 2 | 127 | Scream | 229 | 11 | 90 | Solar Wind |
+| 158 | 2 | 128 | Lasergun | 230 | 11 | 97 | Mystery Pad |
+| 159 | 3 | 123 | Howling Winds | 231 | 11 | 99 | Synth Chime |
+| 160 | 3 | 124 | Bird 2 | 232 | 11 | 101 | Bright Saw Stack |
+| 161 | 3 | 125 | Door | 233 | 11 | 120 | Cymbal Crash |
+| 162 | 3 | 126 | Car-Pass | 234 | 11 | 122 | Filter Snap |
+| 163 | 3 | 127 | Punch | 235 | 11 | 128 | Interference |
+| 164 | 3 | 128 | Explosion | 236 | 12 | 1 | Bell Piano |
+| 165 | 4 | 123 | Stream | 237 | 12 | 5 | Bell Tine EP |
+| 166 | 4 | 124 | Scratch | 238 | 12 | 11 | Christmas Bells |
+| 167 | 4 | 126 | Car-Crash | 239 | 12 | 28 | Clean Guitar 2 |
+| 168 | 4 | 127 | Heart Beat | 240 | 12 | 29 | Muted Guitar † |
+| 169 | 5 | 123 | Bubbles | 241 | 12 | 49 | Full Orchestra |
+| 170 | 5 | 125 | Windchime | 242 | 12 | 50 | Mono Strings Velo |
+| 171 | 5 | 126 | Siren | 243 | 12 | 81 | Square Lead 2 |
+| 172 | 5 | 127 | Footsteps | 244 | 12 | 82 | Saw Lead 2 |
+| 173 | 6 | 126 | Train | 245 | 12 | 89 | Fantasia 2 |
+| 174 | 7 | 126 | Jet Plane | 246 | 12 | 90 | Solar Wind 2 |
+| 175 | 8 | 1 | Stereo Grand Wet | 247 | 12 | 120 | Tambourine |
+| 176 | 8 | 2 | Bright Grand Wet | 248 | 12 | 123 | White Noise Wave |
+| 177 | 8 | 3 | Electric Grand Wet | 249 | 12 | 128 | Shooting Star |
+| 178 | 8 | 4 | Honky-Tonk Wet | 250 | 13 | 49 | Woodwind Choir |
+| 179 | 8 | 5 | Chorused Tine EP | 251 | 13 | 50 | Stereo Strings Slow † |
+| 180 | 8 | 6 | Chorused FM EP | 252 | 13 | 81 | Square Lead 3 |
+| 181 | 8 | 7 | Coupled Harpsichord | 253 | 13 | 82 | Saw Lead 3 |
+| 182 | 8 | 12 | Vibraphone Wet | 254 | 13 | 89 | Night Vision |
+| 183 | 8 | 13 | Marimba Wet | 255 | 16 | 1 | Stereo Grand Dry |
+| 184 | 8 | 15 | Church Bells | 256 | 16 | 5 | Tine EP Wet |
+| 185 | 8 | 17 | Detuned Hammond | 257 | 16 | 6 | FM EP Wet |
+| 186 | 8 | 18 | Detuned Perc. Organ | 258 | 16 | 7 | Harpsichord Wet |
+| 187 | 8 | 20 | Pipe Organ 2 | 259 | 16 | 26 | Mandolin |
+| 188 | 8 | 22 | Italian Accordian | 260 | 12 | 39 | Mean Saw Bass |
+| 189 | 8 | 25 | Ukulele | 261 | 120 | 1 | Standard Drums |
+| 190 | 8 | 26 | 12-String Guitar | 262 | 120 | 2 | Standard Drums 2 |
+| 191 | 8 | 27 | Hawaiian Guitar | 263 | 120 | 9 | Room Drums |
+| 192 | 8 | 28 | Chorused Clean Gt. | 264 | 120 | 17 | Power Drums |
+| 193 | 8 | 29 | Funk Guitar | 265 | 120 | 25 | Electronic Drums |
+| 194 | 8 | 31 | Feedback Guitar | 266 | 120 | 26 | 808/909 Drums |
+| 195 | 8 | 32 | Guitar Feedback | 267 | 120 | 27 | Dance Drums |
+| 196 | 8 | 39 | Synth Bass 3 | 268 | 120 | 33 | Jazz Drums |
+| 197 | 8 | 40 | Synth Bass 4 | 269 | 120 | 41 | Brush Drums |
+| 198 | 8 | 49 | Orchestra Pad | 270 | 120 | 49 | Orchestral Perc. |
+| 199 | 8 | 51 | Synth Strings 3 | 271 | 120 | 57 | SFX Kit |
+| 200 | 8 | 62 | Brass Section 2 |  |  |  |  |
+
+**Drum kits.** On MIDI channel 10, PAT chooses the drum kit (each drum
+sound is then a note number). Other numbers play the Standard kit:
+
+| PAT | Kit | PAT | Kit |
+|---|---|---|---|
+| 1 | Standard | 27 | Dance |
+| 2 | Standard 2 | 33 | Jazz |
+| 9 | Room | 41 | Brush |
+| 17 | Power | 49 | Orchestral |
+| 25 | Electronic | 57 | SFX |
+| 26 | 808/909 |  |  |
+
+### Drum sounds in each kit
+
+On channel 10, each note number plays a different drum. With GeneralUser GS
+these are the sounds (the names are the SoundFont's own), shown by MIDI note
+number and by note name as the controller shows it (60 = C4). Use these numbers
+in N1–N4 for a button on channel 10, or in the sequencer's **DR** column (27–87).
+The same kits as PAT 261–271, for use on any channel, have the same sounds.
+
+**All kits side by side**, by MIDI note. Each column is a kit, with its PAT
+number in brackets; *GM name* is the standard General MIDI name for that note,
+– means the kit has no sound there, and a **bold** sound is found only in that
+kit (highlighted in yellow in the PDF). The table is wide: scroll sideways, or
+open the **[printable landscape version (PDF)](drum_kits_generaluser_gs.pdf)**.
+
+| Note | Name | GM name | Standard (1) | Standard 2 (2) | Room (9) | Power (17) | Electronic (25) | 808/909 (26) | Dance (27) | Jazz (33) | Brush (41) | Orchestral (49) | SFX (57) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 21 | A0 |  | – | – | – | – | WhiteNoiseWave | WhiteNoiseWave | WhiteNoiseWave | – | – | – | – |
+| 23 | B0 |  | – | – | – | – | FilterSnap | FilterSnap | FilterSnap | – | – | – | – |
+| 24 | C1 |  | – | – | – | – | WhiteNoiseWave | WhiteNoiseWave | WhiteNoiseWave | – | – | – | – |
+| 27 | D#1 | High Q | Filter Snap | Filter Snap | Filter Snap | Filter Snap | Filter Snap | Filter Snap | Filter Snap | Filter Snap | Filter Snap | Hi-Hat Closed Hard | – |
+| 28 | E1 | Slap | Slap | Slap | Slap | Slap | Slap | Slap | Slap | Slap | Slap | Hi-Hat Pedal | – |
+| 29 | F1 | Scratch Push | Scratch Push | Scratch Push | Scratch Push | Scratch Push | Scratch Push | **TR-909 Scratch Pull** | Scratch Push | Scratch Push | Scratch Push | Hi-Hat Open | – |
+| 30 | F#1 | Scratch Pull | Scratch Pull | Scratch Pull | Scratch Pull | Scratch Pull | Scratch Pull | **TR-909 Scratch Push** | Scratch Pull | Scratch Pull | Scratch Pull | Ride Cymbal | – |
+| 31 | G1 | Sticks | Sticks | Sticks | Sticks | Sticks | Sticks | Sticks | Sticks | Sticks | Sticks | Sticks | – |
+| 32 | G#1 | Square Click | Square Click | Square Click | Square Click | Square Click | Square Click | Square Click | Square Click | Square Click | Square Click | Square Click | – |
+| 33 | A1 | Metronome Click | TR-808 Click | TR-808 Click | TR-808 Click | TR-808 Click | TR-808 Click | TR-808 Click | TR-808 Click | TR-808 Click | TR-808 Click | TR-808 Click | – |
+| 34 | A#1 | Metronome Bell | TR-808 Click | TR-808 Click | TR-808 Click | TR-808 Click | TR-808 Click | TR-808 Click | TR-808 Click | TR-808 Click | TR-808 Click | TR-808 Click | – |
+| 35 | B1 | Acoustic Bass Drum | Standard Kick 2 | Standard Kick 2 | Standard Kick 2 | **Power Kick** | Standard Kick 2 | **TR-808 Kick** | Standard Kick 2 | Standard Kick 2 | Standard Kick 2 | Standard Kick 2 | – |
+| 36 | C2 | Bass Drum 1 | **Standard Kick 3** | **Standard Kick 1** | **Room Kick** | **Gated Kick** | **Electronic Kick** | TR-909 Kick | TR-909 Kick | Jazz Bass Drum | Jazz Bass Drum | **Taiko Drum** | – |
+| 37 | C#2 | Side Stick | Jazz Rim Shot | Jazz Rim Shot | Jazz Rim Shot | Jazz Rim Shot | Jazz Rim Shot | TR-808 Click | Jazz Rim Shot | Jazz Rim Shot | Jazz Rim Shot | **Rim Shot** | – |
+| 38 | D2 | Acoustic Snare | **Standard Snare 1** | Standard Snare 4 | **Room Snare** | **Power Snare 1** | **Electric Snare** | **TR-808 Snare** | **Dance Snare** | **Jazz Snare Soft 1** | Brush Snare | Standard Snare 4 | – |
+| 39 | D#2 | Hand Clap | Hand Clap | Hand Clap | Hand Clap | Hand Clap | Synth Hand Clap | **TR-808 Clap** | Synth Hand Clap | Hand Clap | Brush Snare | Castanets | Filter Snap |
+| 40 | E2 | Electric Snare | Standard Snare 3 | Standard Snare 3 | Power Snare 2 | Power Snare 2 | Power Snare 2 | TR-909 Snare 2 | TR-909 Snare 2 | Brush Snare | **Brush Swirl** | Standard Snare 4 | Slap |
+| 41 | F2 | Low Floor Tom | Standard Tom 5 | Standard Tom 5 | Room Tom 1 | Room Tom 1 | Electric Tom | **Sine-93.75Hz** | Electric Tom | Standard Tom 5 | **Brushed Tom** | **Timpani Hard** | Scratch Push |
+| 42 | F#2 | Closed Hi-Hat | Hi-Hat Closed Hard | Hi-Hat Closed Hard | Hi-Hat Closed Hard | Hi-Hat Closed Hard | Hi-Hat Closed Hard | **TR-808 Hat 1** | Hi-Hat Closed Hard | Hi-Hat Closed Hard | Hi-Hat Closed Hard | **Timpani Hard** | Scratch Pull |
+| 43 | G2 | High Floor Tom | Standard Tom 5 | Standard Tom 5 | Room Tom 1 | Room Tom 1 | Electric Tom | **Sine-93.75Hz** | Electric Tom | Standard Tom 5 | **Brushed Tom** | **Timpani Hard** | Sticks |
+| 44 | G#2 | Pedal Hi-Hat | Hi-Hat Pedal | Hi-Hat Pedal | Hi-Hat Pedal | Hi-Hat Pedal | Hi-Hat Pedal | **TR-808 Hat 2** | Hi-Hat Pedal | Hi-Hat Pedal | Hi-Hat Pedal | **Timpani Hard** | Square Click |
+| 45 | A2 | Low Tom | Standard Tom 4 | Standard Tom 4 | Room Tom 1 | Room Tom 1 | Electric Tom | **Sine-187.5Hz** | Electric Tom | Standard Tom 4 | **Brushed Tom** | **Timpani Hard** | TR-808 Click |
+| 46 | A#2 | Open Hi-Hat | Hi-Hat Open | Hi-Hat Open | Hi-Hat Open | Hi-Hat Open | TR-808 Hat 3 | TR-808 Hat 3 | TR-808 Hat 3 | Hi-Hat Open | Hi-Hat Open | **Timpani Hard** | TR-808 Click |
+| 47 | B2 | Low-Mid Tom | Standard Tom 3 | Standard Tom 3 | Room Tom 2 | Room Tom 2 | Electric Tom | **Sine-187.5Hz** | Electric Tom | Standard Tom 3 | **Brushed Tom** | **Timpani Hard** | **Fret Slide** |
+| 48 | C3 | Hi-Mid Tom | Standard Tom 2 | Standard Tom 2 | Room Tom 2 | Room Tom 2 | Electric Tom | **Sine-187.5Hz** | Electric Tom | Standard Tom 2 | **Brushed Tom** | **Timpani Hard** | **Gtr Cut Up** |
+| 49 | C#3 | Crash Cymbal 1 | Crash Cymbal | Crash Cymbal | Crash Cymbal | Crash Cymbal | Crash Cymbal | **TR-808 Cymbal** | Crash Cymbal | Crash Cymbal | Crash Cymbal | **Timpani Hard** | **Gtr Cut Down** |
+| 50 | D3 | High Tom | Standard Tom 1 | Standard Tom 1 | Room Tom 2 | Room Tom 2 | Electric Tom | **Sine-187.5Hz** | Electric Tom | Standard Tom 1 | **Brushed Tom** | **Timpani Hard** | **Gtr Slap** |
+| 51 | D#3 | Ride Cymbal 1 | Ride Cymbal | Ride Cymbal | Ride Cymbal | Ride Cymbal | Ride Cymbal | **TR-808 Cymbal** | Ride Cymbal | Ride Cymbal | Ride Cymbal | **Timpani Hard** | **Gtr Click** |
+| 52 | E3 | Chinese Cymbal | Chinese Cymbal | Chinese Cymbal | Chinese Cymbal | Chinese Cymbal | Reverse Cymbal | Chinese Cymbal | Reverse Cymbal | Chinese Cymbal | Chinese Cymbal | **Timpani Hard** | **Laughing** |
+| 53 | F3 | Ride Bell | Ride Bell | Ride Bell | Ride Bell | Ride Bell | Ride Bell | Ride Bell | Ride Bell | Ride Bell | Ride Bell | **Timpani Hard** | **Scream** |
+| 54 | F#3 | Tambourine | Tambourine | Tambourine | Tambourine | Tambourine | Tambourine | Tambourine | Tambourine | Tambourine | Tambourine | Tambourine | **Punch** |
+| 55 | G3 | Splash Cymbal | Splash Cymbal | Splash Cymbal | Splash Cymbal | Splash Cymbal | Splash Cymbal | Splash Cymbal | Splash Cymbal | Splash Cymbal | Splash Cymbal | Splash Cymbal | **Heartbeat** |
+| 56 | G#3 | Cowbell | Cowbell | Cowbell | Cowbell | Cowbell | Cowbell | **TR-808 Cowbell** | Cowbell | Cowbell | Cowbell | Cowbell | **Foot Step** |
+| 57 | A3 | Crash Cymbal 2 | Crash Cymbal | Crash Cymbal | Crash Cymbal | Crash Cymbal | Crash Cymbal | **TR-808 Cymbal** | Crash Cymbal | Crash Cymbal | Crash Cymbal | Crash Cymbal | **Foot Step** |
+| 58 | A#3 | Vibraslap | Vibra Slap | Vibra Slap | Vibra Slap | Vibra Slap | Vibra Slap | Vibra Slap | Vibra Slap | Vibra Slap | Vibra Slap | Vibra Slap | Applause |
+| 59 | B3 | Ride Cymbal 2 | Ride Cymbal | Ride Cymbal | Ride Cymbal | Ride Cymbal | Ride Cymbal | Ride Cymbal | Ride Cymbal | Ride Cymbal | Ride Cymbal | **Orchestral Cymbal** | **Door Creak** |
+| 60 | C4 | Hi Bongo | Bongo Rim | Bongo Rim | Bongo Rim | Bongo Rim | Bongo Rim | Bongo Rim | Bongo Rim | Bongo Rim | Bongo Rim | Bongo Rim | **Door Slam** |
+| 61 | C#4 | Low Bongo | Bongo Tone | Bongo Tone | Bongo Tone | Bongo Tone | Bongo Tone | Bongo Tone | Bongo Tone | Bongo Tone | Bongo Tone | Bongo Tone | Scratch Pull |
+| 62 | D4 | Mute Hi Conga | Conga High Muted | Conga High Muted | Conga High Muted | Conga High Muted | Conga High Muted | **Sine-750Hz** | Conga High Muted | Conga High Muted | Conga High Muted | Conga High Muted | **Windchimes** |
+| 63 | D#4 | Open Hi Conga | Conga High Open | Conga High Open | Conga High Open | Conga High Open | Conga High Open | **Sine-750Hz** | Conga High Open | Conga High Open | Conga High Open | Conga High Open | **Car-Start** |
+| 64 | E4 | Low Conga | Tumba Low | Tumba Low | Tumba Low | Tumba Low | Tumba Low | **Sine-750Hz** | Tumba Low | Tumba Low | Tumba Low | Tumba Low | **Car-Skid** |
+| 65 | F4 | High Timbale | Timbale Rim | Timbale Rim | Timbale Rim | Timbale Rim | Timbale Rim | Timbale Rim | Timbale Rim | Timbale Rim | Timbale Rim | Timbale Rim | **Car-Pass** |
+| 66 | F#4 | Low Timbale | Timbale Low | Timbale Low | Timbale Low | Timbale Low | Timbale Low | Timbale Low | Timbale Low | Timbale Low | Timbale Low | Timbale Low | **Car-Crash** |
+| 67 | G4 | High Agogo | Agogo | Agogo | Agogo | Agogo | Agogo | Agogo | Agogo | Agogo | Agogo | Agogo | **Siren** |
+| 68 | G#4 | Low Agogo | Agogo | Agogo | Agogo | Agogo | Agogo | Agogo | Agogo | Agogo | Agogo | Agogo | **Train** |
+| 69 | A4 | Cabasa | Cabasa | Cabasa | Cabasa | Cabasa | Cabasa | Cabasa | Cabasa | Cabasa | Cabasa | Cabasa | **Jet** |
+| 70 | A#4 | Maracas | Maracas | Maracas | Maracas | Maracas | Maracas | Maracas | Maracas | Maracas | Maracas | Maracas | **Helicopter** |
+| 71 | B4 | Short Whistle | Whistle Short | Whistle Short | Whistle Short | Whistle Short | Whistle Short | Whistle Short | Whistle Short | Whistle Short | Whistle Short | Whistle Short | **Starship Noise** |
+| 72 | C5 | Long Whistle | Whistle Long | Whistle Long | Whistle Long | Whistle Long | Whistle Long | Whistle Long | Whistle Long | Whistle Long | Whistle Long | Whistle Long | **Gun Shot** |
+| 73 | C#5 | Short Guiro | Guiro Short | Guiro Short | Guiro Short | Guiro Short | Guiro Short | Guiro Short | Guiro Short | Guiro Short | Guiro Short | Guiro Short | **Gun Shot** |
+| 74 | D5 | Long Guiro | Guiro Long | Guiro Long | Guiro Long | Guiro Long | Guiro Long | Guiro Long | Guiro Long | Guiro Long | Guiro Long | Guiro Long | **Sine-Triangle-12000H** |
+| 75 | D#5 | Claves | Claves | Claves | Claves | Claves | Claves | Claves | Claves | Claves | Claves | Claves | **Explosion** |
+| 76 | E5 | Hi Wood Block | Wood Block Med | Wood Block Med | Wood Block Med | Wood Block Med | Wood Block Med | Wood Block Med | Wood Block Med | Wood Block Med | Wood Block Med | Wood Block Med | **Dog** |
+| 77 | F5 | Low Wood Block | Wood Block Med | Wood Block Med | Wood Block Med | Wood Block Med | Wood Block Med | Wood Block Med | Wood Block Med | Wood Block Med | Wood Block Med | Wood Block Med | **Horse Gallop** |
+| 78 | F#5 | Mute Cuica | Cuica Mute | Cuica Mute | Cuica Mute | Cuica Mute | Cuica Mute | Cuica Mute | Cuica Mute | Cuica Mute | Cuica Mute | Cuica Mute | **Birds** |
+| 79 | G5 | Open Cuica | Cuica Open | Cuica Open | Cuica Open | Cuica Open | Cuica Open | Cuica Open | Cuica Open | Cuica Open | Cuica Open | Cuica Open | **Rain** |
+| 80 | G#5 | Mute Triangle | Triangle (Perc) | Triangle (Perc) | Triangle (Perc) | Triangle (Perc) | Triangle (Perc) | Triangle (Perc) | Triangle (Perc) | Triangle (Perc) | Triangle (Perc) | Triangle (Perc) | **Thunder** |
+| 81 | A5 | Open Triangle | Triangle (Perc) | Triangle (Perc) | Triangle (Perc) | Triangle (Perc) | Triangle (Perc) | Triangle (Perc) | Triangle (Perc) | Triangle (Perc) | Triangle (Perc) | Triangle (Perc) | WhiteNoiseWave |
+| 82 | A#5 | Shaker | Shaker | Shaker | Shaker | Shaker | Shaker | Shaker | Shaker | Shaker | Shaker | Shaker | **Seashore** |
+| 83 | B5 | Jingle Bell | Jingle Bell | Jingle Bell | Jingle Bell | Jingle Bell | Jingle Bell | Jingle Bell | Jingle Bell | Jingle Bell | Jingle Bell | Jingle Bell | **Stream** |
+| 84 | C6 | Bell Tree | Chimes | Chimes | Chimes | – | Chimes | Chimes | Chimes | Chimes | Chimes | – | **Bubbles** |
+| 85 | C#6 | Castanets | Castanets | Castanets | Castanets | Castanets | Castanets | Castanets | Castanets | Castanets | Castanets | Castanets | – |
+| 86 | D6 | Mute Surdo | Surdo Muted | Surdo Muted | Surdo Muted | Surdo Muted | Surdo Muted | Surdo Muted | Surdo Muted | Surdo Muted | Surdo Muted | Surdo Muted | – |
+| 87 | D#6 | Open Surdo | Surdo Open | Surdo Open | Surdo Open | Surdo Open | Surdo Open | Surdo Open | Surdo Open | Surdo Open | Surdo Open | Surdo Open | – |
+| 88 | E6 |  | – | – | – | – | – | – | – | – | – | Applause | – |
+
+Notes 0–10 of the SFX kit hold GeneralUser GS's own self-test voice clips
+(not drum sounds), so they are left out.
