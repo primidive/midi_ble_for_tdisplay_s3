@@ -50,8 +50,7 @@ pictures of every screen.
 
 Parts for one controller in the
 [Printables enclosure](https://www.printables.com/model/1990418-midi-controller-enclosure-for-lilygo-t-display-s3),
-with and without a battery. Prices are from the Printables page and may have
-changed.
+with and without a battery. Prices as of January 1, 2027.
 
 | Part | Part number | With battery | Without battery | Vendor |
 |---|---|---:|---:|---|
@@ -193,6 +192,8 @@ the left and a 4×4 grid of the buttons on the right, laid out like this:
 
 Under the pitch, eight squares numbered `1 2 3 4 1 2 3 4` show the two bars of
 the pattern; while the sequencer plays, the current beat is lit in green.
+
+![Performance mode while the sequencer plays](docs/images/20_perf_nav.png)
 
 A square shows the button's sequencer mode (`A`, `H`, `T` or `O`; a green `T`
 is switched on) if the button has any steps, and is blank otherwise. A held
