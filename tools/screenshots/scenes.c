@@ -70,6 +70,7 @@ int main(void)
     base(1); g.held = (1u << 0) | (1u << 2); g.sel_row = 0; save("03_table_playing");
     base(1); g.note_fmt = NOTE_FMT_NUMBER; save("04_table_numbers");
     base(1); g.sel_row = 12; g.sel_col[VIEW_TABLE] = 4; save("05_table_page2");
+    base(2); save("06_table_next_slot");
 
     /* --- sequencer screen --- */
     base(28); g.seq_mode = true; g.seq_col = 8; g.seq_playing = true; g.seq_beat = 2; g.seq_pass = 1;

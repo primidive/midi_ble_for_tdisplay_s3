@@ -3,7 +3,8 @@
  *   GET /presets                 - editor page
  *   GET /presets/slotNN.txt      - a slot file as text (NN = 01-32)
  *   PUT /presets/slotNN.txt      - replace a slot file (checked first;
- *                                  header X-OTA-Password required if set)
+ *                                  no password: anyone on the network can edit;
+ *                                  firmware updates still need the OTA password)
  */
 #pragma once
 #include "esp_http_server.h"

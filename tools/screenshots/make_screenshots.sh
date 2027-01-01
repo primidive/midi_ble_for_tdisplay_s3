@@ -20,7 +20,7 @@ awk '/^#define numButtons/{f=1} /^static void slot_path/{f=0} f' $M/presets.c |
     grep -vE 'nvs_handle_t|SemaphoreHandle_t|presets_changed_cb_t' > "$WORK/factory.inc"
 
 VER=$(sed -n 's/^set(PROJECT_VER "\(.*\)")$/\1/p' $ROOT/CMakeLists.txt)
-${CC:-cc} -w -I stub -I "$WORK" -I $M -DCONFIG_BLE_MIDI_NAME='"BLE MIDI DEV0"' \
+${CC:-cc} -w -I stub -I "$WORK" -I $M -DCONFIG_BLE_MIDI_NAME='"BLE MIDI DEV0"' -DCONFIG_DEVICE_HOSTNAME='"tdisplay-s3"' \
     -DFW_VERSION="\"$VER\"" -o "$WORK/scenes" scenes.c "$WORK/display_sim.c"
 mkdir -p "$WORK/ppm"
 OUT_DIR="$WORK/ppm" "$WORK/scenes"

@@ -10,6 +10,9 @@ device or in a web browser.
 
 <img src="docs/images/panel.jpg" alt="The controller: panel and inside the case" width="480">
 
+**3D-printable enclosure:** [MIDI controller enclosure for
+LilyGO T-Display S3 on Printables](https://www.printables.com/model/1990418-midi-controller-enclosure-for-lilygo-t-display-s3).
+
 **New to the controller? Read the [user guide](docs/USER_GUIDE.md)**, with
 pictures of every screen.
 
@@ -28,7 +31,7 @@ pictures of every screen.
   8-bar loop, auto-play, hold-to-play or press-to-toggle per button, gate length, drum notes on
   channel 10, sequencer velocity and a tempo for each song
 - **Sync two boards' sequencers** over Wi-Fi (ESP-NOW): one leads, the others follow
-- **Performance mode**: no editing except the pitch: transpose the whole slot (E, then the arrow keys)
+- **Performance mode**: no editing except the pitch and tempo: transpose the whole slot or change the tempo (E, then the arrow keys)
 - **Edit on the device** (values change in RAM; save to flash when you're happy)
   or **in a browser** at `http://tdisplay-s3.local/presets`
 - **Wi-Fi firmware updates** (OTA) with automatic rollback if an update fails
@@ -64,7 +67,7 @@ Requires [ESP-IDF](https://docs.espressif.com/projects/esp-idf/) **v6.1** (targe
 2. **Settings**: `main/user_config.h` also holds the battery capacity and charge
    current. Per-board settings are set with `idf.py menuconfig` → *Device
    network settings*: **Bluetooth MIDI name**, hostname, **CardKB2 pins**
-   (default 43/44, the board's connector), **OTA upload password** and default
+   (default 43/44, the board's connector), **OTA upload password** (firmware updates only) and default
    bank. They're stored in the board's `sdkconfig`, which is not committed.
 
    For more than one board, give each its own settings file and build folder,
@@ -97,7 +100,8 @@ Requires [ESP-IDF](https://docs.espressif.com/projects/esp-idf/) **v6.1** (targe
 ## Controls
 
 The keyboard can sit under printed button caps (see the
-[photo](docs/images/panel.jpg)). Keys are listed below as **cap (CardKB2
+[photo](docs/images/panel.jpg); the enclosure is
+[on Printables](https://www.printables.com/model/1990418-midi-controller-enclosure-for-lilygo-t-display-s3)). Keys are listed below as **cap (CardKB2
 key)**:
 
 | Cap | Key | | Cap | Key |
@@ -107,9 +111,11 @@ key)**:
 | **↑** / **↓** | Fn / Sym | | **←** / **→** | W / 2 |
 | **▶** | Aa (caps) | | **1**–**16** | play keys (below) |
 
-In edit mode, **< and ← swap roles, and so do > and →** (Q ↔ W, 1 ↔ 2; the
-tables below show the edit-mode keys). Performance mode is the exception:
-there < / > always change slot.
+In table edit mode, **< and ← swap roles, and so do > and →** (Q ↔ W, 1 ↔ 2;
+the tables below show the edit-mode keys). The sequencer screen and
+performance mode don't swap: on the sequencer screen ← / → always move and
+< / > change the tempo (edit mode only); in performance mode < / > always
+change slot and ← / → change the tempo (while editing).
 
 | Key | Navigate mode | Edit mode |
 |---|---|---|
@@ -121,7 +127,7 @@ there < / > always change slot.
 | **W** (GPIO14 button) | Panic: all notes off | |
 | **W** (GPIO14) hold 5 s | **Save the slot's edits to flash** | |
 | **Del** | Switch between the table and the INFO screen | |
-| **#** (A) | Note display: sharps (C#4) → flats (Db4) → numbers (61) | |
+| **#** (A) | Note display: sharps (C#4) → flats (Db4) → numbers (61) | **Discard all unsaved edits** of the slot (asks first, see below) |
 | **#** (A) hold 1 s | **Performance mode** on / off (see below) | |
 | **▶** (Aa, caps) | **Sequencer play / stop** (from any screen) | |
 | **Enter** | Sequencer sync: off → leader → follower (see [Syncing two boards](#syncing-two-boards)) | |
@@ -136,16 +142,20 @@ Play keys for buttons 1–16 on a bare CardKB2 (with caps, the keys are numbered
 ```
 
 A `*` after the slot number means there are unsaved edits. Changing slot
-with unsaved edits (in any mode; in performance mode an unsaved pitch change
-alone is dropped without asking) first shows **"Edits will be discarded –
+with unsaved edits (in any mode; in performance mode unsaved pitch or tempo
+changes alone are dropped without asking) first shows **"Edits will be discarded –
 Press # to confirm"**: choose **Cancel** or **Continue** with the left /
 right arrows (**← / →**), then press **#**. Cancel is selected
-first. Editing a patch also
+first. In edit mode, **#** on its own discards all unsaved edits and
+reloads the slot from flash, asking the same way first (in performance
+mode, unsaved pitch and tempo changes alone are dropped at once). Editing a patch also
 changes every button with the same channel and patch, since a MIDI channel
 plays one patch at a time.
 
 In navigate mode, moving **right of VEL** or **left of N1** opens the
 sequencer screen (see below); moving past its other end brings you back.
+
+![Moving between the screens](docs/images/navigation.svg)
 
 ### Performance mode
 
@@ -168,23 +178,24 @@ A square shows the button's sequencer mode (`A`, `H`, `T` or `O`; a green `T`
 is switched on) if the button has any steps, and is blank otherwise. A held
 button's square lights up.
 
-Only the pitch can be edited in this mode: press **E** (GPIO0) to start
-editing (`PERF` and a frame around the pitch turn red), then **↑ / ↓**
-(Fn / Sym) move it +1 / −1 semitone; **E** again stops. **< / >** (Q / 1)
-change slot, also while the sequencer plays (an unsaved pitch change is
-dropped without asking or a pop-up). **← / →** and Del do nothing.
-Hold **W** (GPIO14) for 5 s to save the transposed notes to flash.
+Only the pitch and tempo can be edited in this mode: press **E** (GPIO0) to
+start editing (`PERF` and a frame around the pitch turn red), then **↑ / ↓**
+(Fn / Sym) move the pitch +1 / −1 semitone and **← / →** (W / 2) change the
+tempo −1 / +1 BPM (hold to repeat); **E** again stops. **< / >** (Q / 1)
+change slot, also while the sequencer plays (unsaved pitch and tempo changes
+are dropped without asking or a pop-up). Del does nothing.
+Hold **W** (GPIO14) for 5 s to save the transposed notes and tempo to flash.
 
 - The pitch starts at 0 and goes from −48 to +48.
 - It moves every note in the slot straight away, including held buttons and
   the sequencer's steps. Buttons on channel 10 (drums) and DR drum notes
   don't move. A note that would go past 21–108 is moved back by an octave.
-- The change is in RAM only. Leaving performance mode or changing slot puts
-  the notes back, unless you saved them with **W** (GPIO14) held 5 s. After a
+- Pitch and tempo changes are in RAM only. Leaving performance mode or
+  changing slot puts the notes and tempo back, unless you saved them with **W** (GPIO14) held 5 s. After a
   save, the saved notes become the new pitch 0.
 - For the sequencer, buttons behave as on the sequencer screen: an `H` button
   plays its steps while held, a `T` button toggles, and neither plays a plain
-  chord; an `O` button plays its chord. No sequencer setting (modes, steps, gate, tempo…) can be changed.
+  chord; an `O` button plays its chord. No other sequencer setting (modes, steps, gate…) can be changed.
 - Play / stop, sync and panic work as usual; Del does nothing.
 
 ## Sequencer
@@ -223,22 +234,34 @@ of N1 on the table) gets there:
 shows which time it is (`120BPM 2/4`). A hex digit chooses which of the 4
 times the step plays, one bit per time: 8 = 1st, 4 = 2nd, 2 = 3rd, 1 = 4th.
 
-| Step | Plays on |
-|---|---|
-| `+` or `F` | every time (1, 2, 3, 4) |
-| `A` | 1st and 3rd |
-| `5` | 2nd and 4th |
-| `8` | 1st only |
-| `1` | 4th only |
-| `-` or `0` | never |
+| Step | 1st | 2nd | 3rd | 4th | Plays on |
+|:-:|:-:|:-:|:-:|:-:|---|
+| `+` | ● | ● | ● | ● | every repeat (same as `F`) |
+| `-` | – | – | – | – | never (same as `0`) |
+| `F` | ● | ● | ● | ● | every repeat |
+| `E` | ● | ● | ● | – | 1st, 2nd and 3rd |
+| `D` | ● | ● | – | ● | 1st, 2nd and 4th |
+| `C` | ● | ● | – | – | 1st and 2nd |
+| `B` | ● | – | ● | ● | 1st, 3rd and 4th |
+| `A` | ● | – | ● | – | 1st and 3rd |
+| `9` | ● | – | – | ● | 1st and 4th |
+| `8` | ● | – | – | – | 1st only |
+| `7` | – | ● | ● | ● | 2nd, 3rd and 4th |
+| `6` | – | ● | ● | – | 2nd and 3rd |
+| `5` | – | ● | – | ● | 2nd and 4th |
+| `4` | – | ● | – | – | 2nd only |
+| `3` | – | – | ● | ● | 3rd and 4th |
+| `2` | – | – | ● | – | 3rd only |
+| `1` | – | – | – | ● | 4th only |
+| `0` | – | – | – | – | never |
 
 **Keys on the sequencer screen:**
 
 | Key | Navigate mode | Edit mode |
 |---|---|---|
 | **↑ / ↓** (Fn / Sym) | Move up / down | Change the value (table above) |
-| **← / →** (W / 2) | Move left / right: step 32 → page 2; past either end, back to the table. **Hold** to keep moving along the steps (stops at step 1 / 32) | Tempo −1 / +1 BPM (hold to repeat) |
-| **< / >** (Q / 1) | Tempo −1 / +1 BPM (hold to repeat, 30–300) | Move left / right (same as ← / → in navigate mode) |
+| **← / →** (W / 2) | Move left / right: step 32 → page 2; past either end, back to the table. **Hold** to keep moving along the steps (stops at step 1 / 32) | Same |
+| **< / >** (Q / 1) | Nothing | Tempo −1 / +1 BPM (hold to repeat, 30–300) |
 | **E** (GPIO0) | Enter / leave edit mode | |
 | **▶** (Aa, caps) | Play / stop | |
 
@@ -285,8 +308,9 @@ board (remembered across restarts):
 ## USB MIDI
 
 Normally the USB port is used for flashing and logs. To use it as a **USB MIDI
-device** instead, **hold W (GPIO14) while the board starts** (power on, or press
-RST while holding W). A "USB MIDI on" message confirms it.
+device** instead, **hold W, the GPIO14 button on the T-Display board (not the W
+key on the keyboard), while the board starts** (power on, or press RST while
+holding it). A "USB MIDI on" message confirms it.
 
 - MIDI goes over **USB while a computer or other USB host is connected**, and
   over Bluetooth otherwise.
@@ -296,6 +320,31 @@ RST while holding W). A "USB MIDI on" message confirms it.
   macOS).
 - **It lasts until the next restart.** A normal start-up brings back USB
   flashing and logs; Wi-Fi updates (`./ota.sh`) work in either mode.
+
+## Connecting to a synthesizer
+
+![Ways to connect the controller to a synthesizer](docs/images/connections.svg)
+
+USB MIDI mode: hold **W (the GPIO14 button on the board, not the W key)**
+while the board starts (see [USB MIDI](#usb-midi)).
+
+1. **Phone / tablet over Bluetooth MIDI**: pair it in the synth app (e.g.
+   **bs-16i** or **Koala**).
+2. **Phone / tablet over USB** (USB MIDI mode): the phone needs USB OTG.
+3. **PC / Mac over Bluetooth MIDI**: on a Mac, connect it in Audio MIDI
+   Setup (MIDI Studio → Bluetooth); Windows needs an app or driver with BLE
+   MIDI support.
+4. **PC / Mac over USB** (USB MIDI mode), into music software such as
+   GarageBand or Ableton Live.
+5. **Synthesizer / ROMpler over Bluetooth** through a BLE MIDI receiver on its 5-pin
+   MIDI In (e.g. CME WIDI Master).
+6. **Synthesizer over USB** (USB MIDI mode): the synth needs a **USB host**
+   port (USB-A, "USB to Device"); a USB-B computer port won't work.
+7. **Synthesizer / ROMpler 5-pin MIDI In through a USB-host MIDI adapter** (USB MIDI
+   mode); ordinary USB-MIDI cables expect a computer and won't work.
+
+**Speakers must be wired:** Bluetooth speakers and headphones add too much
+audio delay (often 150–300 ms) to play in time.
 
 ## Presets
 
@@ -334,14 +383,17 @@ are comments. The files are created on first start-up from the defaults in
 `main/midi_init.h` (button tables, `songTitles`, `slotBPM` and `seqStore`
 tables for slots that use the sequencer).
 
-**Editing in a browser:** open `http://tdisplay-s3.local/presets`, choose a
-slot, edit the text and press *Save to device* (requires the OTA password if one
-is set). Invalid files are rejected with the line and reason. From the command
+**Editing in a browser:** open `http://tdisplay-s3.local/presets` (the
+*Editor* address on the INFO screen; where `.local` names don't work, use the
+IP address from the Wi-Fi line, e.g. `192.168.4.155/presets`), choose a
+slot, edit the text and press *Save to device* (no password needed: anyone on
+the same network can edit the presets; firmware updates still need the OTA
+password). Invalid files are rejected with the line and reason. From the command
 line:
 
 ```sh
 curl http://tdisplay-s3.local/presets/slot05.txt -o slot05.txt
-curl -X PUT -H "X-OTA-Password: <password>" --data-binary @slot05.txt \
+curl -X PUT --data-binary @slot05.txt \
      http://tdisplay-s3.local/presets/slot05.txt
 ```
 

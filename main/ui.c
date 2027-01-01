@@ -371,8 +371,8 @@ static void render_info(const app_state_t *a)
 {
     char buf[64];
     int y = 24;
-    /* 7 help lines + the status line + 6 or 7 info lines in the space below the header */
-    const int lines = 7 + 1 + (a->usb_midi ? 7 : 6);
+    /* 7 help lines + the status line + 7 or 8 info lines in the space below the header */
+    const int lines = 7 + 1 + (a->usb_midi ? 8 : 7);
     int dy = (DISPLAY_H - y - 2) / lines;
     dy = dy > 11 ? 11 : dy;
 
@@ -399,6 +399,20 @@ static void render_info(const app_state_t *a)
     y += dy;
     snprintf(buf, sizeof(buf), "Wi-Fi     %s", s_snap.info);
     display_text(2, y, buf, 1, C_TEXT); y += dy;
+    if (strncmp(s_snap.info, "IP ", 3) == 0) {          /* web preset editor at the board's mDNS name */
+        static const char url[] = CONFIG_DEVICE_HOSTNAME ".local/presets";
+        const int x0 = 2 + 10 * 8, avail = DISPLAY_W - x0 - 1, len = (int)sizeof(url) - 1;
+        display_text(2, y, "Editor", 1, C_BLE_ON);
+        if (len * 8 <= avail) {
+            display_text(x0, y, url, 1, C_BLE_ON);
+        } else {                                        /* long name: narrower letters */
+            int cw = avail / len;
+            display_text_ex(x0, y, url, cw < 5 ? 5 : cw, 8, 1, C_BLE_ON);
+        }
+    } else {
+        display_text(2, y, "Editor    needs Wi-Fi", 1, C_DIM);
+    }
+    y += dy;
     snprintf(buf, sizeof(buf), "Keyboard  %s", s_snap.kb);
     display_text(2, y, buf, 1, C_TEXT); y += dy;
     if (s_snap.status[0]) {
@@ -413,7 +427,7 @@ static void render_info(const app_state_t *a)
         "Edit GPIO0  Fn/Sym +/-1  q/1 -/+10",
         "View Del Slot q/1 Notes a Panic GPIO14",
         "Save: hold GPIO14 5 s   Seq play: Aa",
-        "Seq: w/2 past VEL/N1 q/1 BPM Sync Ent",
+        "Seq: w/2 past VEL/N1 E+q/1 BPM Sync Ent",
     };
     for (size_t i = 0; i < sizeof(help) / sizeof(help[0]); i++, y += dy) {
         display_text(2, y, help[i], 1, C_DIM);
@@ -565,7 +579,7 @@ static void render_perf(const app_state_t *a)
     }
 
     display_text_centered(DISPLAY_H - 12,
-                          a->edit ? DISPLAY_ARROW_UP "/" DISPLAY_ARROW_DOWN " pitch +1/-1   E: done"
+                          a->edit ? DISPLAY_ARROW_UP "/" DISPLAY_ARROW_DOWN " pitch  " DISPLAY_ARROW_LEFT "/" DISPLAY_ARROW_RIGHT " BPM  #: undo  E: done"
                                   : "E: edit pitch   </> slot   hold #: exit",
                           1, C_DIM);
 }

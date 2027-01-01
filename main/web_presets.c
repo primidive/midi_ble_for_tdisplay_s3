@@ -1,7 +1,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include "esp_log.h"
-#include "ota_server.h"
 #include "presets.h"
 #include "web_presets.h"
 
@@ -17,21 +16,19 @@ static const char PAGE[] =
     "<button onclick='dl()'>Download</button></p>"
     "<textarea id=t rows=22 spellcheck=false "
     "style='width:100%;font-family:monospace;font-size:14px'></textarea>"
-    "<p><input type=password id=p placeholder='OTA password'> "
-    "<button onclick='sv()'>Save to device</button></p>"
+    "<p><button onclick='sv()'>Save to device</button></p>"
     "<p id=s></p>"
     "<p><a href='/'>Firmware update page</a></p>"
     "<script>"
     "var n=document.getElementById('n'),t=document.getElementById('t'),"
-    "p=document.getElementById('p'),s=document.getElementById('s');"
+    "s=document.getElementById('s');"
     "for(var i=1;i<=32;i++){var o=document.createElement('option');o.value=i;o.text=i;n.add(o);}"
-    "p.value=localStorage.getItem('otapw')||'';"
     "function u(){return '/presets/slot'+('0'+n.value).slice(-2)+'.txt';}"
     "function ld(){s.textContent='Loading...';fetch(u()).then(function(r){return r.text().then("
     "function(x){if(!r.ok)throw x;t.value=x;s.textContent='Loaded slot '+n.value;});})"
     ".catch(function(e){s.textContent='Error: '+e;});}"
-    "function sv(){localStorage.setItem('otapw',p.value);s.textContent='Saving...';"
-    "fetch(u(),{method:'PUT',headers:{'X-OTA-Password':p.value,'Content-Type':'text/plain'},body:t.value})"
+    "function sv(){s.textContent='Saving...';"
+    "fetch(u(),{method:'PUT',headers:{'Content-Type':'text/plain'},body:t.value})"
     ".then(function(r){return r.text().then(function(x){s.textContent=(r.ok?'':'Error: ')+x;});})"
     ".catch(function(e){s.textContent='Error: '+e;});}"
     "function dl(){var a=document.createElement('a');a.href=URL.createObjectURL("
@@ -91,9 +88,6 @@ static esp_err_t slot_put(httpd_req_t *req)
     int slot = slot_from_uri(req->uri);
     if (slot < 0) {
         return send_text(req, "404 Not Found", "No such slot file (use slot01.txt - slot32.txt)\n");
-    }
-    if (!ota_server_password_ok(req)) {
-        return send_text(req, "403 Forbidden", "Wrong or missing password\n");
     }
     if (req->content_len == 0 || req->content_len >= PRESETS_TEXT_MAX) {
         return send_text(req, "400 Bad Request", "File is empty or too large\n");

@@ -704,9 +704,9 @@ static bool handle_seq_key(uint8_t key, bool repeat)
     case APP_KEY_GPIO0:                                 /* edit mode on/off */
         if (table && !repeat) s.edit = !s.edit;
         return true;
-    case CARDKB_KEY_Q:                                  /* BPM - */
-    case CARDKB_KEY_1:                                  /* BPM + */
-        set_bpm(s.preset.bpm + (key == CARDKB_KEY_1 ? 1 : -1));
+    case CARDKB_KEY_Q:                                  /* EDIT: BPM - (navigate: nothing) */
+    case CARDKB_KEY_1:                                  /* EDIT: BPM + */
+        if (s.edit) set_bpm(s.preset.bpm + (key == CARDKB_KEY_1 ? 1 : -1));
         return true;
     default:
         return false;
@@ -731,6 +731,7 @@ static void show_msg(ble_msg_t m)
 static bool s_a_down, s_a_long;                   /* A key held / its long press used */
 static uint16_t s_perf_base[4][NUM_BUTTONS];      /* the notes at pitch 0 (same type as preset.v) */
 static bool s_perf_base_dirty;                    /* s.dirty at pitch 0 */
+static uint16_t s_perf_base_bpm;                  /* the tempo when the base was taken */
 static void load_slot(int slot);
 static void request_slot(int slot);
 
@@ -740,7 +741,20 @@ static void perf_rebase(void)
     _Static_assert(sizeof(s_perf_base) == 4 * sizeof(s.preset.v[0]), "s_perf_base must match preset.v");
     memcpy(s_perf_base, &s.preset.v[P_NOTE0], sizeof(s_perf_base));
     s_perf_base_dirty = s.dirty;
+    s_perf_base_bpm = s.preset.bpm;
     s.pitch = 0;
+}
+
+/* Dirty only if something besides the performance pitch / tempo changed them */
+static void perf_update_dirty(void)
+{
+    s.dirty = s_perf_base_dirty || s.pitch != 0 || s.preset.bpm != s_perf_base_bpm;
+}
+
+/* True if the pitch and tempo are the only unsaved changes */
+static bool perf_only_pitch_bpm(void)
+{
+    return s.perf && !s_perf_base_dirty;
 }
 
 /* A note moved by `pitch` semitones; folded back by octaves to stay in range */
@@ -774,7 +788,7 @@ static void perf_apply(void)
             s.preset.v[P_NOTE0 + k][b] = transpose(s_perf_base[k][b], s.pitch);
         }
     }
-    s.dirty = s_perf_base_dirty || s.pitch != 0;
+    perf_update_dirty();
     for (int b = 0; b < NUM_BUTTONS; b++) {
         if (restrike & (1u << b)) {
             voice_on(&s_live[b], b);
@@ -791,6 +805,12 @@ static void perf_set_pitch(int p)
     }
 }
 
+static void perf_set_bpm(int bpm)
+{
+    set_bpm(bpm);
+    perf_update_dirty();
+}
+
 static void perf_toggle(void)
 {
     if (!s.perf) {
@@ -801,7 +821,8 @@ static void perf_toggle(void)
         perf_rebase();
         show_msg(MSG_PERF_ON);
     } else {
-        perf_set_pitch(0);                        /* unsaved pitch change: dropped */
+        perf_set_pitch(0);                        /* unsaved pitch / tempo change: dropped */
+        perf_set_bpm(s_perf_base_bpm);
         s.perf = false;
         s.edit = false;                           /* back in NAV */
         for (int b = 0; b < NUM_BUTTONS; b++) {
@@ -814,8 +835,9 @@ static void perf_toggle(void)
 }
 
 /* Keys in performance mode; returns true if the key was handled here.
- * Only the pitch can be edited: GPIO0 (E) switches editing on / off, and
- * while editing up / down change it (RAM only). */
+ * Only the pitch and tempo can be edited: GPIO0 (E) switches editing on / off,
+ * and while editing up / down change the pitch and left / right the tempo
+ * (RAM only; dropped on a slot change or when leaving, unless saved). */
 static bool handle_perf_key(uint8_t key, bool repeat)
 {
     switch (key) {
@@ -836,8 +858,12 @@ static bool handle_perf_key(uint8_t key, bool repeat)
             s.edit = !s.edit;
         }
         return true;
-    case CARDKB_KEY_W:                                  /* left / right: nothing */
-    case CARDKB_KEY_2:
+    case CARDKB_KEY_W:                                  /* left: BPM -1 (editing; hold to repeat) */
+    case CARDKB_KEY_2:                                  /* right: BPM +1 */
+        if (s.edit) {
+            perf_set_bpm(s.preset.bpm + (key == CARDKB_KEY_2 ? 1 : -1));
+        }
+        return true;
     case CARDKB_KEY_DEL:                                /* no INFO screen */
         return true;
     default:
@@ -877,7 +903,7 @@ static void load_slot(int slot)
 {
     /* unsaved edits are dropped; an unsaved pitch change alone (performance
      * mode) is dropped silently */
-    bool discarded = s.dirty && !(s.perf && !s_perf_base_dirty);
+    bool discarded = s.dirty && !perf_only_pitch_bpm();
     s_patch_group_row = -1;
     all_notes_off();
     s.seq_on = 0;                           /* toggle buttons start off in every slot */
@@ -901,7 +927,7 @@ static int s_confirm_slot;
 
 static void request_slot(int slot)
 {
-    const bool only_pitch = s.perf && !s_perf_base_dirty;    /* the pitch is the only change */
+    const bool only_pitch = perf_only_pitch_bpm();    /* pitch / tempo are the only changes */
     if (s.dirty && !only_pitch) {
         s_confirm_slot = slot;
         s.confirm = true;
@@ -919,6 +945,24 @@ static void confirm_choose(void)
         s.edit = false;
         load_slot(s_confirm_slot);
     }
+}
+
+/* # (A) in edit mode: drop all unsaved edits of the slot. Performance-mode
+ * pitch / tempo changes alone are dropped at once; anything else asks first
+ * (the "Edits will be discarded" dialog), then reloads the slot. */
+static void discard_edits(void)
+{
+    if (!s.dirty) {
+        return;                             /* nothing to drop */
+    }
+    if (perf_only_pitch_bpm()) {
+        perf_set_pitch(0);
+        perf_set_bpm(s_perf_base_bpm);
+        s.edit = false;
+        show_msg(MSG_DISCARDED);
+        return;
+    }
+    request_slot(s.slot);                   /* asks; Continue reloads this slot */
 }
 
 /* ---- Navigation / editing ---- */
@@ -1019,7 +1063,7 @@ static void handle_key(uint8_t key, cardkb_event_t ev)
             return;
         }
     }
-    if (key == CARDKB_KEY_A) {          /* short press: note names; held 1 s: performance mode */
+    if (key == CARDKB_KEY_A) {          /* short press: note names (EDIT: discard edits); held 1 s: performance mode */
         if (s.confirm) {                /* dialog: # (this key) confirms the choice */
             if (ev == CARDKB_PRESS) {
                 esp_timer_stop(s_a_timer);
@@ -1036,7 +1080,11 @@ static void handle_key(uint8_t key, cardkb_event_t ev)
         } else if (ev == CARDKB_RELEASE) {
             esp_timer_stop(s_a_timer);
             if (s_a_down && !s_a_long) {
-                s.note_fmt = (s.note_fmt + 1) % NOTE_FMT_COUNT;   /* 60 -> C4 -> C4 (flats) */
+                if (s.edit) {
+                    discard_edits();            /* EDIT: drop all unsaved edits */
+                } else {
+                    s.note_fmt = (s.note_fmt + 1) % NOTE_FMT_COUNT;   /* 60 -> C4 -> C4 (flats) */
+                }
             }
             s_a_down = false;
         }
@@ -1054,7 +1102,7 @@ static void handle_key(uint8_t key, cardkb_event_t ev)
             return;
         }
     }
-    if (s.edit && !s.perf) {            /* EDIT (not performance mode): q <-> w and 1 <-> 2 swap roles */
+    if (s.edit && !s.perf && !s.seq_mode) {   /* table EDIT: q <-> w and 1 <-> 2 swap roles (not sequencer / performance) */
         key = key == CARDKB_KEY_Q ? CARDKB_KEY_W : key == CARDKB_KEY_W ? CARDKB_KEY_Q
             : key == CARDKB_KEY_1 ? CARDKB_KEY_2 : key == CARDKB_KEY_2 ? CARDKB_KEY_1 : key;
     }

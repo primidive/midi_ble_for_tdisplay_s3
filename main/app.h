@@ -18,9 +18,12 @@
  *                        "Edits will be discarded" - w / 2 choose Cancel / Continue,
  *                        # (the a key) confirms)
  *                        (EDIT: notes -12 / +12, others -10 / +10)
- *   In EDIT mode (not in performance mode), q and w swap roles, and so do 1 and 2.
+ *   In table EDIT mode, q and w swap roles, and so do 1 and 2 (not on the sequencer
+ *   screen or in performance mode).
  *   Del               :  switch view (TABLE <-> INFO)
  *   a                 :  notes as sharps (C#4) -> flats (Db4) -> numbers (61) (on release);
+ *                         EDIT (also sequencer / performance): discard all unsaved edits
+ *                         (asks first; performance-mode pitch / tempo alone: at once);
  *                         held 1 s: performance mode on / off (see below)
  *   Aa (caps)         :  sequencer play / stop (anywhere; follower: join / leave the leader)
  *   Enter             :  sequencer sync: off -> leader -> follower
@@ -31,9 +34,9 @@
  *   Fn / Sym          :  move up / down   (EDIT: step: down - + F E ... 0, up back to -; mode: down A -> H -> T -> O, up back;
  *                         gate % +5 / -5 (5-95); DR: B -> 21 ... 88 / back;
  *                         KIT: 1 -> 2 -> 9 ... 49 -> 57 / back; velocity +1 / -1)
- *   w / 2             :  move left / right (EDIT: BPM -1 / +1; past either end: back to the table;
+ *   w / 2             :  move left / right (also in EDIT; past either end: back to the table;
  *                        held: keeps moving along the 32 steps, stopping at 1 / 32)
- *   q / 1             :  BPM -1 / +1 (hold to repeat) (EDIT: move left / right)
+ *   q / 1             :  EDIT: BPM -1 / +1 (hold to repeat); otherwise nothing
  *   A buttons play their steps by themselves; H buttons only while held (and
  *   then not as a plain chord); a press on a T button switches its steps on /
  *   off (also not a chord; every T button starts off and stays as it is
@@ -41,21 +44,22 @@
  *   its chord when pressed, like on the normal screen. The sequencer keeps
  *   running outside this mode.
  *
- * Performance mode (a held 1 s; again to leave): only the pitch can be edited.
+ * Performance mode (a held 1 s; again to leave): only the pitch and tempo can be edited.
  * The screen shows the pitch and a 4x4 grid of the buttons (1-4 bottom
  * row ... 13-16 top row) with the mode of each button that has steps.
- *   GPIO0             :  edit the pitch on / off (PERF and the pitch frame turn red)
+ *   GPIO0             :  edit pitch / tempo on / off (PERF and the pitch frame turn red)
  *   Fn / Sym          :  editing: pitch +1 / -1 semitone
+ *   w / 2             :  editing: BPM -1 / +1 (hold to repeat)
  *   q / 1             :  previous / next slot (also while the sequencer plays;
- *                        an unsaved pitch change alone is dropped without asking)
- *   w / 2, Del        :  nothing
+ *                        unsaved pitch / tempo changes alone are dropped without asking)
+ *   Del               :  nothing
  *   The screen shows the header (slot, BPM, repeat n/4, battery) and the pitch
  *   (-48..+48), which moves every note of the slot in RAM, except buttons on
  *   channel 10. GPIO14 held 5 s saves the moved notes (and the pitch starts
  *   again from 0); leaving the mode or changing slot drops an unsaved pitch
- *   change. Buttons behave as on the sequencer screen (H plays its steps while
- *   held, T toggles; neither plays a plain chord), but no sequencer setting can
- *   be changed. Playing, play / stop, sync and panic work as usual; Del does nothing.
+ *   or tempo change. Buttons behave as on the sequencer screen (H plays its steps while
+ *   held, T toggles; neither plays a plain chord), but no other sequencer setting
+ *   can be changed. Playing, play / stop, sync and panic work as usual; Del does nothing.
  */
 #pragma once
 #include <stdbool.h>

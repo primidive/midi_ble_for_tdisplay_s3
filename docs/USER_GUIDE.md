@@ -34,8 +34,7 @@ what the screen shows.
    the button table appears.
 4. **Connect over Bluetooth MIDI** from your computer, tablet or phone. The
    controller appears under its Bluetooth name (for example *BLE MIDI DEV0*).
-   On a Mac use *Audio MIDI Setup → Window → Show MIDI Studio → Bluetooth*; on
-   an iPad or iPhone connect from inside your music app. The square at the top
+   Connect Bluetooth from inside the music app. The square at the top
    of the screen turns light blue when connected. The pairing is remembered.
 5. **Play**: each of the 16 numbered buttons plays a chord.
 
@@ -52,6 +51,9 @@ chords and sounds, a song title, a tempo and a sequencer pattern.
 S3 at the top and the CardKB2 keyboard below it, turned sideways so that its
 right-hand column (Space, L, P, 0) becomes the bottom row of play buttons.*
 
+The enclosure can be 3D-printed: see the
+[MIDI controller enclosure for LilyGO T-Display S3](https://www.printables.com/model/1990418-midi-controller-enclosure-for-lilygo-t-display-s3) on Printables.
+
 The keyboard's keys sit under printed button caps, so each key is named here
 by its **cap**. The table gives the CardKB2 key under each cap, in case you
 use a bare keyboard.
@@ -61,8 +63,8 @@ use a bare keyboard.
 | **1**–**16** | see below | Play buttons 1–16: each plays a chord |
 | **↑ / ↓** | Fn / Sym | Up / down |
 | **← / →** | W / 2 | Left / right |
-| **< / >** | Q / 1 | Previous / next slot (on the sequencer screen: tempo) |
-| **#** | A | Note names: sharps → flats → numbers. **Hold 1 s:** performance mode |
+| **< / >** | Q / 1 | Previous / next slot (on the sequencer screen in edit mode: tempo) |
+| **#** | A | Note names: sharps → flats → numbers. In edit mode: discard all edits. **Hold 1 s:** performance mode |
 | **▶** | Aa (caps) | Sequencer play / stop |
 | – | Enter | Sync: off → leader → follower (no cap) |
 | – | Del | Switch between the button table and the INFO screen (no cap) |
@@ -76,24 +78,46 @@ use a bare keyboard.
 
 The on-screen hints use the same names: arrows, **E:** and **#**.
 
-> **Edit mode swaps two pairs of keys.** While editing (outside performance
-> mode), **<** and **←** swap roles, and so do **>** and **→**. The sections
-> below say which key does what in each mode.
+> **Table edit mode swaps two pairs of keys.** While editing the table,
+> **<** and **←** swap roles, and so do **>** and **→**. The sequencer screen
+> and performance mode don't swap. The sections below say which key does what
+> in each mode.
 
 ### Play buttons on a bare keyboard
 
 The play caps are laid out 1–4 along the bottom row up to 13–16 at the top.
-On a CardKB2 without caps, each column of four keys is four buttons, with
-button 1 (Space) at the bottom right:
+On a CardKB2 without caps, these are the keys for each button, laid out like
+the 4×4 caps:
 
 ```
-key:button, as they sit on the CardKB2 (top row = number keys)
+button:key, in the same 4x4 layout as the caps
 
-  4:16    6:12    8:8     0:4
-  R:15    Y:11    I:7     P:3
-  D:14    G:10    J:6     L:2
-  X:13    V:9     N:5     Space:1
+  13:X    14:D    15:R    16:4
+   9:V    10:G    11:Y    12:6
+   5:N     6:J     7:I     8:8
+   1:Space 2:L     3:P     4:0
 ```
+
+On the keyboard itself (turned sideways in the case) each cap row is one
+column of keys: 1–4 are the right-hand column (Space, L, P, 0), up to 13–16 on
+the left (X, D, R, 4).
+
+### Moving between the screens
+
+The board starts on the note table. The arrows show which keys take you to
+the other screens (in navigate mode):
+
+![Moving between the note table, the next slot, the two sequencer pages, the INFO screen and performance mode](images/navigation.svg)
+
+- **Sequencer:** **→** on the table's VEL column opens the steps page, and
+  **←** on N1 opens the settings page. **→** at step 32 and **←** at M move
+  between the two pages, and going past either end brings you back to the
+  table.
+- **Song slots:** **>** goes to the next slot and **<** to the previous one
+  (with unsaved edits, it asks first).
+- **INFO:** **Del** switches between the table and the INFO screen.
+- **Performance mode:** hold **#** for 1 s from any screen, and hold it again
+  to leave.
 
 ---
 
@@ -110,7 +134,7 @@ From left to right:
 | **L / F** | Sync leader (orange **L**) or follower (**F**), only when sync is on |
 | **▶** | Green triangle: the sequencer is playing |
 | **Title** | The song title (on the sequencer screen and in performance mode: tempo and repeat, e.g. `236BPM 3/4`) |
-| **NAV / EDIT / PERF** | Navigate mode, edit mode (red), performance mode (yellow; red while editing the pitch) |
+| **NAV / EDIT / PERF** | Navigate mode, edit mode (red), performance mode (yellow; red while editing the pitch / tempo) |
 | **Battery** | Charge level, or a lightning bolt while charging |
 
 ---
@@ -181,15 +205,21 @@ flash and the **\*** disappears:
 
 ![Saved to flash](images/42_popup_saved.png)
 
-**Changing slot with unsaved changes** asks first (except an unsaved pitch
-change in [performance mode](#7-performance-mode), which is simply dropped). Choose with **←** (Cancel)
+**Changing slot with unsaved changes** asks first (except unsaved pitch and tempo
+changes in [performance mode](#7-performance-mode), which are simply dropped). Choose with **←** (Cancel)
 or **→** (Continue), then press **#**. Cancel is selected at first:
 
 ![Discard dialog with Cancel selected](images/40_confirm_cancel.png)
 
 ![Discard dialog with Continue selected](images/41_confirm_continue.png)
 
-*Continue* drops the changes and switches slot:
+*Continue* drops the changes and switches slot.
+
+**Discarding edits:** in edit mode (table, sequencer or performance mode),
+press **#** to throw away every unsaved change to the slot and reload it from
+flash. It asks first with the same dialog. In performance mode, unsaved pitch
+and tempo changes alone are dropped straight away. Either way edit mode ends
+and the pop-up below appears:
 
 ![Edits discarded](images/43_popup_discarded.png)
 
@@ -212,11 +242,29 @@ playing:
 
 ![Sequencer steps while playing](images/10_seq_steps_playing.png)
 
-| Step | Plays on |
-|---|---|
-| `+` | every repeat |
-| `-` | never |
-| `0`–`F` | chosen repeats, one bit each: 8 = 1st, 4 = 2nd, 2 = 3rd, 1 = 4th. E.g. `A` = 1st and 3rd, `5` = 2nd and 4th, `8` = 1st only |
+A hex digit `0`–`F` picks which of the 4 repeats a step plays on, with one
+bit each: 8 = 1st, 4 = 2nd, 2 = 3rd, 1 = 4th (● = plays).
+
+| Step | 1st | 2nd | 3rd | 4th | Plays on |
+|:-:|:-:|:-:|:-:|:-:|---|
+| `+` | ● | ● | ● | ● | every repeat (same as `F`) |
+| `-` | – | – | – | – | never (same as `0`) |
+| `F` | ● | ● | ● | ● | every repeat |
+| `E` | ● | ● | ● | – | 1st, 2nd and 3rd |
+| `D` | ● | ● | – | ● | 1st, 2nd and 4th |
+| `C` | ● | ● | – | – | 1st and 2nd |
+| `B` | ● | – | ● | ● | 1st, 3rd and 4th |
+| `A` | ● | – | ● | – | 1st and 3rd |
+| `9` | ● | – | – | ● | 1st and 4th |
+| `8` | ● | – | – | – | 1st only |
+| `7` | – | ● | ● | ● | 2nd, 3rd and 4th |
+| `6` | – | ● | ● | – | 2nd and 3rd |
+| `5` | – | ● | – | ● | 2nd and 4th |
+| `4` | – | ● | – | – | 2nd only |
+| `3` | – | – | ● | ● | 3rd and 4th |
+| `2` | – | – | ● | – | 3rd only |
+| `1` | – | – | – | ● | 4th only |
+| `0` | – | – | – | – | never |
 
 A green button number means a toggle (`T`) button is switched on (see below).
 
@@ -260,8 +308,8 @@ Press **E** to edit:
 | Key | Navigate mode | Edit mode |
 |---|---|---|
 | **↑ / ↓** | Up / down | Change the value: steps go `-` → `+` → `F` … `0` (down) and back (up); modes go `A` → `H` → `T` → `O` (down) and back; G% ±5; DR; KIT 1 → 2 → 9 → 17 → 25 → 26 → 27 → 33 → 41 → 49 → 57 (up) and back; VEL ±1 |
-| **← / →** | Left / right (hold to keep moving); past either end, back to the table | Tempo −1 / +1 BPM (hold to repeat) |
-| **< / >** | Tempo −1 / +1 BPM (hold to repeat) | Left / right |
+| **← / →** | Left / right (hold to keep moving); past either end, back to the table | Same |
+| **< / >** | Nothing | Tempo −1 / +1 BPM (hold to repeat) |
 
 The steps, settings and tempo are part of the slot: save them by holding
 **W** for 5 s.
@@ -271,8 +319,8 @@ The steps, settings and tempo are part of the slot: save them by holding
 ## 7. Performance mode
 
 Performance mode is for playing live. Nothing can be changed by accident:
-only the **pitch** (transpose) can be edited, in memory, and only after
-pressing **E**.
+only the **pitch** (transpose) and the **tempo** can be edited, in memory,
+and only after pressing **E**.
 
 **Hold # for 1 second** to enter it, and again to leave:
 
@@ -288,31 +336,34 @@ pressing **E**.
   button's square lights up.
 - **Bottom:** what the keys do.
 
-### Pitch
+### Pitch and tempo
 
-Press **E** to edit the pitch: **PERF** and a frame around the pitch turn
-red. Then **↑** or **↓** move it up or down a semitone, straight away. Press
-**E** again when you're done:
+Press **E** to start editing: **PERF** and a frame around the pitch turn
+red. Then **↑** or **↓** move the pitch up or down a semitone, and **←** or
+**→** change the tempo by 1 BPM (hold to repeat), straight away. Press **E**
+again when you're done:
 
 ![Editing the pitch: raised by 5 while button 6 is held](images/21_perf_pitch_edit.png)
 
 The pitch (−48 to +48) moves every note of the slot at once, including held
 buttons and the sequencer's notes. Buttons on channel 10 and drum notes don't
-move. The change is in memory only: leaving performance mode or changing slot
-puts the notes back, unless you saved them (hold **W** for 5 s; the saved
-notes then become the new pitch 0).
+move. Pitch and tempo changes are in memory only: leaving performance mode or
+changing slot puts the notes and tempo back, unless you saved them (hold **W**
+for 5 s; the saved notes then become the new pitch 0).
 
 ### Keys in performance mode
 
 | Key | What it does |
 |---|---|
-| **E** | Edit the pitch on / off |
+| **E** | Edit pitch / tempo on / off |
 | **↑ / ↓** | While editing: pitch +1 / −1 semitone |
-| **< / >** | Previous / next slot, also while the sequencer plays. An unsaved pitch change is dropped without asking or a pop-up; other unsaved changes (made before entering performance mode) ask first |
+| **← / →** | While editing: tempo −1 / +1 BPM (hold to repeat) |
+| **< / >** | Previous / next slot, also while the sequencer plays. Unsaved pitch and tempo changes are dropped without asking or a pop-up; other unsaved changes (made before entering performance mode) ask first |
 | **1**–**16** | Play, as on the sequencer screen: `H` buttons play their steps while held, `T` buttons toggle, `A` and `O` buttons play their chord |
+| **#** | While editing: discard the pitch / tempo changes (other unsaved edits ask first) |
 | **#** held 1 s | Leave performance mode |
 | **▶**, Enter, **W** | Play / stop, sync and panic / save, as usual |
-| **← / →**, Del | Nothing |
+| Del | Nothing |
 
 ---
 
@@ -323,7 +374,11 @@ Press **Del** to switch between the button table and the INFO screen:
 ![The INFO screen](images/30_info.png)
 
 It shows the firmware version, the song, the Bluetooth name and state, sync,
-the Wi-Fi address and the keyboard, followed by a short key summary. A problem
+the Wi-Fi address, the address of the [web editor](#11-wi-fi-updates-and-the-web-editor)
+(for example `tdisplay-s3.local/presets`; type it into a browser on the same
+network. If your phone or browser can't open `.local` names, as on many
+Android phones, use the Wi-Fi line's IP address instead, e.g.
+`192.168.4.155/presets`) and the keyboard, followed by a short key summary. A problem
 (for example a slot file that couldn't be read, or Wi-Fi trouble) appears in
 yellow below the keyboard line.
 
@@ -341,12 +396,51 @@ connection, yellow while connecting, light blue when connected:
 
 ![Bluetooth connecting](images/44_popup_ble_connecting.png)
 
-**USB MIDI:** hold **W** while the board starts (power on, or press RST while
-holding W). The square shows a **U**, green while a computer is connected.
+**USB MIDI:** hold the **W** button (**GPIO14** on the T-Display board, *not*
+the W key on the keyboard) while the board starts (power on, or press RST
+while holding it). The square shows a **U**, green while a computer is connected.
 MIDI then goes over USB while a computer is connected, and over Bluetooth
 otherwise. A normal start goes back to Bluetooth only.
 
 ![USB MIDI connected](images/53_usb_midi.png)
+
+### Connecting to a synthesizer
+
+The controller sends MIDI only; the sound comes from a synth/sampler app on a phone or
+tablet (for example **bs-16i** or **Koala**), a computer, or a synthesizer or
+ROMpler (a sound module that plays sampled sounds, such as a rack unit). There are several ways to connect it:
+
+![Ways to connect the controller to a synthesizer, each ending at a wired speaker](images/connections.svg)
+
+1. **Phone or tablet over Bluetooth.** Pair the controller in the synth
+   app's Bluetooth MIDI settings (on iOS, often under *Bluetooth MIDI
+   devices*).
+2. **Phone or tablet over USB.** Start the controller in USB MIDI mode (hold
+   **W**, the GPIO14 button on the board, at start-up; see
+   [USB MIDI](#9-bluetooth-and-usb-midi)). The phone must support USB OTG; a USB-C phone usually
+   does.
+3. **PC or Mac over Bluetooth.** On a Mac, connect it in *Audio MIDI
+   Setup* (Window → Show MIDI Studio → Bluetooth). On Windows, use an app or
+   driver with Bluetooth LE MIDI support. Then choose it as a MIDI input in
+   your music software.
+4. **PC or Mac over USB**, in USB MIDI mode. The controller shows up as a
+   MIDI input in music software such as GarageBand or Ableton Live; play
+   through the computer's headphone jack or a USB audio interface.
+5. **Synthesizer / ROMpler over Bluetooth**, through a Bluetooth MIDI receiver such as
+   the CME WIDI Master plugged into the synth's 5-pin MIDI In. The controller
+   needs no cable. The receiver may need its app to connect to the
+   controller the first time.
+6. **Synthesizer over a USB cable**, in USB MIDI mode. The synth needs a
+   **USB host** port (usually USB-A, often labelled *USB to Device*). The
+   usual square USB-B port is for a computer and won't work.
+7. **Synthesizer / ROMpler 5-pin MIDI In through a USB-to-MIDI adapter**, in USB MIDI
+   mode. The adapter must be a **USB host** adapter: ordinary USB-MIDI cables
+   expect a computer and won't work.
+
+> **Speakers must be wired.** Bluetooth speakers and headphones add too much
+> audio delay (often 150–300 ms) to play in time. Use a cable from the
+> phone's headphone jack or USB-C audio, or from the synth's line or
+> headphone output.
 
 ---
 
@@ -384,10 +478,11 @@ connect to Wi-Fi, the board goes back to the previous version automatically.
 
 ![Firmware update in progress](images/60_ota_progress.png)
 
-**Editing slots in a browser:** open `http://tdisplay-s3.local/presets` (the
-board's name and address are on the [INFO screen](#8-the-info-screen)),
-choose a slot, edit its text and press *Save to device*. The board loads the
-new version straight away. The file format is described in the
+**Editing slots in a browser:** open the *Editor* address shown on the
+[INFO screen](#8-the-info-screen) (for example `tdisplay-s3.local/presets`,
+or the board's IP address followed by `/presets`),
+choose a slot, edit its text and press *Save to device*. No password is
+needed. The board loads the new version straight away. The file format is described in the
 [README](../README.md#presets).
 
 ---
@@ -398,14 +493,14 @@ new version straight away. The file format is described in the
 |---|---|---|---|
 | **1**–**16** | Play chords | Play (re-plays while editing that button) | Play (sequencer-screen rules) |
 | **↑ / ↓** (Fn / Sym) | Up / down | Value +1 / −1 | Editing: pitch +1 / −1 |
-| **← / →** (W / 2) | Left / right | Table: move between columns. Sequencer: tempo ∓1 | – |
-| **< / >** (Q / 1) | Slot ∓1 (sequencer screen: tempo ∓1) | Table: notes ∓12, others ∓10. Sequencer: move | Slot ∓1 |
-| **#** (A) | Note names | Note names | Note names |
+| **← / →** (W / 2) | Left / right | Move (table: between columns) | Editing: tempo ∓1 |
+| **< / >** (Q / 1) | Slot ∓1 (sequencer screen: nothing) | Table: notes ∓12, others ∓10. Sequencer: tempo ∓1 | Slot ∓1 |
+| **#** (A) | Note names | Discard all edits (asks first) | Editing: discard edits |
 | **#** held 1 s | Performance mode | Performance mode | Leave performance mode |
 | **▶** (Aa) | Sequencer play / stop | Same | Same |
 | Enter | Sync off / leader / follower | Same | Same |
 | Del | Table ↔ INFO | Table ↔ INFO | – |
-| **E** (GPIO0) | Edit mode | Navigate mode | Edit the pitch on / off |
+| **E** (GPIO0) | Edit mode | Navigate mode | Edit pitch / tempo on / off |
 | **W** (GPIO14) | Panic | Panic | Panic |
 | **W** held 5 s | Save | Save | Save |
 
