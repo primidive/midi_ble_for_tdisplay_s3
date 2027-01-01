@@ -32,7 +32,7 @@
  * idf.py menuconfig -> "Device network settings". */
 
 /* Battery used for the charge estimate shown while USB is plugged in (mAh) */
-#define USER_BATTERY_CAPACITY_MAH   2000
+#define USER_BATTERY_CAPACITY_MAH   3000
 
 /* Net current into the battery while charging (mA): the charger's current
  * minus what the board itself uses. If the estimate reaches 100% too soon,

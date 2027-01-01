@@ -19,3 +19,6 @@ main/user_secrets.h
 .DS_Store
 WIDI-Master.png
 roland_jv.jpg
+
+# compiled songbook renderer (built by tools/songbook/mksongbook.py)
+tools/songbook/render
