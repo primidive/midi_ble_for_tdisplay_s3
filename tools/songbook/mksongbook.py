@@ -6,6 +6,7 @@ Every tab whose name starts with S and a slot number (e.g. "S04 - Oasis - Wonder
 in eighth notes: a number = press that button, "-" = keep holding, text = lyric cue,
 and the last column holds repeat marks such as "x2".
 What each button plays is read from main/midi_init.h (notes and tempo of the slot).
+If a song's title is found in a different slot in midi_init.h, that slot is used.
 
 usage: mksongbook.py [--sheet ID | --xlsx FILE] [-o OUT.pdf] [--html-only]
 The sheet has to be shared as "anyone with the link can view".
@@ -295,6 +296,12 @@ def main():
     if not songs:
         sys.exit("no tabs named S<slot>...")
     titles, bpm, buttons = read_slots()
+    for song in songs:                          # slots move: find the song by its title
+        exact = [i + 1 for i, t in enumerate(titles) if t.strip().lower() == song["title"].lower()]
+        if exact and not any(titles[x - 1].strip().lower() == song["title"].lower() for x in song["slots"]):
+            print(f'{song["title"]}: tab says slot {",".join(map(str, song["slots"]))}, '
+                  f'midi_init.h has it in slot {",".join(map(str, exact))}')
+            song["slots"] = exact
     out_html = os.path.splitext(a.out)[0] + ".html"
     open(out_html, "w").write(build_html(songs, titles, bpm, buttons, a.sheet))
     print(f"{len(songs)} songs: " + ", ".join(s["title"] for s in songs))
