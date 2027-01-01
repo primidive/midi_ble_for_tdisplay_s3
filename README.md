@@ -46,6 +46,26 @@ pictures of every screen.
 | Grove cable | CardKB2 → the T-Display's 4-pin connector, **GPIO43 / GPIO44** (configurable; either way round: the firmware finds the data line) |
 | LiPo battery (optional) | Single cell, JST connector on the T-Display. Set its capacity in `main/user_config.h` |
 
+### Bill of materials
+
+Parts for one controller in the
+[Printables enclosure](https://www.printables.com/model/1990418-midi-controller-enclosure-for-lilygo-t-display-s3),
+with and without a battery. Prices are from the Printables page and may have
+changed.
+
+| Part | Part number | With battery | Without battery | Vendor |
+|---|---|---:|---:|---|
+| M5Stack CardKB2 | [2221-U215-ND](https://www.digikey.com/en/products/result?keywords=2221-U215-ND) | $9.95 | $9.95 | Digi-Key |
+| Grove-to-STEMMA QT cable (also [on Amazon, 5 for about $12](https://www.amazon.com/dp/B0HCPKVQSS)) | [1528-4528-ND](https://www.digikey.com/en/products/result?keywords=1528-4528-ND) | $1.95 | $1.95 | Digi-Key |
+| Power switch (also [on Amazon, 50 for about $7](https://www.amazon.com/dp/B0HQBGDK5K)) | [3870-ND](https://www.digikey.com/en/products/result?keywords=3870-ND) | $0.95 | – | Digi-Key |
+| Digi-Key tax and shipping | | $9.74 | $8.87 | Digi-Key |
+| LilyGO T-Display S3 | H577 (with pins) or H569 (no pins) | $9.54 | $9.54 | LilyGO |
+| LilyGO tax and shipping | | $7.50 | $7.50 | LilyGO |
+| 3.7 V 3000 mAh LiPo battery, JST 1.25 | [B0H9GY4Y9X](https://www.amazon.com/dp/B0H9GY4Y9X) | $9.99 | – | ETWOWUP on Amazon |
+| Amazon tax and shipping | | $0.97 | – | Amazon |
+| 3D-printed enclosure (about 80 g of filament) | | $1.00 | $1.00 | |
+| **Total** | | **$51.59** | **$38.81** | |
+
 ## Building and flashing
 
 Requires [ESP-IDF](https://docs.espressif.com/projects/esp-idf/) **v6.1** (target `esp32s3`).
