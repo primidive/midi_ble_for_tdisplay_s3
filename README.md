@@ -28,7 +28,7 @@ pictures of every screen.
   8-bar loop, auto-play, hold-to-play or press-to-toggle per button, gate length, drum notes on
   channel 10, sequencer velocity and a tempo for each song
 - **Sync two boards' sequencers** over Wi-Fi (ESP-NOW): one leads, the others follow
-- **Performance mode**: no editing, transpose the whole slot with the arrow keys
+- **Performance mode**: no editing except the pitch: transpose the whole slot (E, then the arrow keys)
 - **Edit on the device** (values change in RAM; save to flash when you're happy)
   or **in a browser** at `http://tdisplay-s3.local/presets`
 - **Wi-Fi firmware updates** (OTA) with automatic rollback if an update fails
@@ -164,14 +164,15 @@ the left and a 4×4 grid of the buttons on the right, laid out like this:
 Under the pitch, eight squares numbered `1 2 3 4 1 2 3 4` show the two bars of
 the pattern; while the sequencer plays, the current beat is lit in green.
 
-A square shows the button's sequencer mode (`A`, `H` or `T`; a green `T` is
-switched on) if the button has any steps, and is blank otherwise. A held
+A square shows the button's sequencer mode (`A`, `H`, `T` or `O`; a green `T`
+is switched on) if the button has any steps, and is blank otherwise. A held
 button's square lights up.
 
-Nothing can be edited in this mode: **↑ / ↓** (Fn / Sym) move the pitch
-+1 / −1 semitone straight away, and **< / >** (Q / 1) change slot, also
-while the sequencer plays (an unsaved pitch change is dropped without
-asking or a pop-up). **E** (GPIO0), **← / →** and Del do nothing.
+Only the pitch can be edited in this mode: press **E** (GPIO0) to start
+editing (`PERF` and a frame around the pitch turn red), then **↑ / ↓**
+(Fn / Sym) move it +1 / −1 semitone; **E** again stops. **< / >** (Q / 1)
+change slot, also while the sequencer plays (an unsaved pitch change is
+dropped without asking or a pop-up). **← / →** and Del do nothing.
 Hold **W** (GPIO14) for 5 s to save the transposed notes to flash.
 
 - The pitch starts at 0 and goes from −48 to +48.
@@ -183,7 +184,7 @@ Hold **W** (GPIO14) for 5 s to save the transposed notes to flash.
   save, the saved notes become the new pitch 0.
 - For the sequencer, buttons behave as on the sequencer screen: an `H` button
   plays its steps while held, a `T` button toggles, and neither plays a plain
-  chord. No sequencer setting (modes, steps, gate, tempo…) can be changed.
+  chord; an `O` button plays its chord. No sequencer setting (modes, steps, gate, tempo…) can be changed.
 - Play / stop, sync and panic work as usual; Del does nothing.
 
 ## Sequencer
@@ -203,18 +204,19 @@ beat and labelled 1–4 in each bar:
 of N1 on the table) gets there:
 
 ```
- #   M   G%   DR   VEL
- 1   A   25   36   100
- 2   A   25    B   100
- 3   H   50    B    80
+ #   M   G%   DR  KIT   VEL
+ 1   A   25   36   26   100
+ 2   A   25    B    1   100
+ 3   H   50    B    1    80
 ```
 
 | Column | Meaning | Edit (↑ / ↓) |
 |---|---|---|
 | Steps 1–32 | `+` play every time, `-` never, or a hex digit `0`–`F` (see below) | ↓: `-` → `+` → `F` → `E` … → `0`; ↑ goes back to `-` |
-| **M** | `A` plays by itself while the sequencer runs; `H` plays only while the button is held; `T` a press switches it on / off (green `T` = on) | ↓: `A` → `H` → `T`; ↑ goes back |
+| **M** | `A` plays by itself while the sequencer runs; `H` plays only while the button is held; `T` a press switches it on / off (green `T` = on); `O` off: its steps never play and the button plays its chord when pressed, on every screen | ↓: `A` → `H` → `T` → `O`; ↑ goes back |
 | **G%** | Gate: how much of each step the notes sound, 5–95 % | ±5 |
-| **DR** | `B` = the button's chord, or a drum note 27–87 sent on channel 10 | B → 27 … 87, and back |
+| **DR** | `B` = the button's chord, or a drum note 21–88 sent on channel 10 | B → 21 … 88, and back |
+| **KIT** | Drum kit for the DR notes: 1 Standard, 2 Standard 2, 9 Room, 17 Power, 25 Electronic, 26 808/909, 27 Dance, 33 Jazz, 41 Brush, 49 Orchestral, 57 SFX. Grey (no effect) when DR is `B`. Before each drum note, channel 10 is switched to the button's kit if needed, so buttons can use different kits | 1 → 2 → 9 → 17 → 25 → 26 → 27 → 33 → 41 → 49 → 57, and back |
 | **VEL** | Velocity of the sequencer's notes, 0–127 (separate from the button's VEL) | ±1 |
 
 **Repeats (hex steps).** The 32 steps play 4 times in a loop, and the header
@@ -253,6 +255,10 @@ times the step plays, one bit per time: 8 = 1st, 4 = 2nd, 2 = 3rd, 1 = 4th.
   whether it's on isn't saved. Stopping the sequencer leaves them as they
   are, ready for the next start; switching slots turns them all off. You can
   also switch them on or off while it's stopped.
+- **Off (`O`) buttons:** the row is switched off. Its steps never play (they
+  are kept, for when you choose another mode), and the button plays its chord
+  when pressed on every screen, including the sequencer screen and
+  performance mode.
 - **W** (GPIO14, panic) stops the sequencer, silences all notes and turns all
   `T` buttons off.
 - Steps, settings and tempo are part of the slot: save them by holding **W**
@@ -299,9 +305,9 @@ the board's flash:
 ```
 TITLE: My Song
 BPM: 96
-#      N1   N2   N3   N4  PAT   CH  VEL  SEQ                               M   G%  DR  SVEL
-B1     60   64   67   20   18    1  100  +---+---+---+---+---+---+---+---  A   25   B   100
-B2     36   20   20   20    1   10  110  +---8---+---A---+---8---+---A-+-+  A   25  36    90
+#      N1   N2   N3   N4  PAT   CH  VEL  SEQ                               M   G%  DR  KIT  SVEL
+B1     60   64   67   20   18    1  100  +---+---+---+---+---+---+---+---  A   25   B    1   100
+B2     36   20   20   20    1   10  110  +---8---+---A---+---8---+---A-+-+  A   25  36   26    90
 ...
 B16    48   20   20   20   33    2   90
 ```
@@ -315,13 +321,15 @@ B16    48   20   20   20   33    2   90
 | VEL | Note velocity 0–127; 0 = silent |
 | `BPM` | Sequencer tempo for this song, 30–300 (default 120) |
 | SEQ | 32 steps of `+`, `-` or `0`–`F` (see [Sequencer](#sequencer)). An older 16-step pattern is accepted and played twice |
-| M | `A` (auto, default), `H` (hold) or `T` (toggle) |
+| M | `A` (auto, default), `H` (hold), `T` (toggle) or `O` (off) |
 | G% | Gate 5–95 in steps of 5 (default 25) |
-| DR | `B` (button's chord, default) or a drum note 27–87 on channel 10 |
+| DR | `B` (button's chord, default) or a drum note 21–88 on channel 10 |
+| KIT | Drum kit for DR notes: 1, 2, 9, 17, 25, 26, 27, 33, 41, 49 or 57 (default 1). Files without it (DR followed by SVEL only) still load |
 | SVEL | Sequencer velocity 0–127 (default 100) |
 
 The sequencer columns are optional: a row can stop after VEL, or after any of
-SEQ, M, G% or DR, and the rest take their defaults. Lines starting with `#`
+SEQ, M, G% or DR, and the rest take their defaults. KIT is only read when
+SVEL follows it (a single number after DR is SVEL, as in older files). Lines starting with `#`
 are comments. The files are created on first start-up from the defaults in
 `main/midi_init.h` (button tables, `songTitles`, `slotBPM` and `seqStore`
 tables for slots that use the sequencer).

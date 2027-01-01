@@ -22,6 +22,7 @@
 #define C_BLE_OFF   DISPLAY_RGB(60, 60, 60)
 #define C_WARN      DISPLAY_RGB(255, 210, 80)
 #define C_ORANGE    DISPLAY_RGB(255, 130, 0)      /* sync leader (L) */
+#define C_SEQ_OFF   DISPLAY_RGB(255, 100, 100)    /* sequencer mode O (off) */
 
 #define LINE_LEN    41
 #define ROWS        8
@@ -203,7 +204,8 @@ static void render_header(const app_state_t *a)
 /* Sequencer view, two pages:
  *   page 1: the 32 steps of each button (8x16 font, 8 px apart, a gap after
  *           every beat and a wider one between the bars), labelled by beat
- *   page 2: M (A/H/T), G% (gate), DR (B or drum note) and VEL in the table font
+ *   page 2: M (A/H/T/O), G% (gate), DR (B or drum note), KIT (drum kit; grey
+ *           when DR is B) and VEL in the table font
  * While it plays, the first column of the beat being played lights up. */
 #define C_BEAT      DISPLAY_RGB(120, 95, 0)
 #define STEP_W      8
@@ -215,6 +217,7 @@ static int seq_col_width(int col)                    /* pixels */
     case SEQ_COL_MODE: return TCHAR_W;
     case SEQ_COL_GATE: return 2 * TCHAR_W;
     case SEQ_COL_DRUM: return 2 * TCHAR_W;
+    case SEQ_COL_KIT:  return 2 * TCHAR_W;
     case SEQ_COL_VEL:  return 3 * TCHAR_W;
     default:           return STEP_W;                /* a step */
     }
@@ -223,10 +226,11 @@ static int seq_col_width(int col)                    /* pixels */
 static int seq_col_x(int col)
 {
     switch (col) {
-    case SEQ_COL_MODE: return 66;
-    case SEQ_COL_GATE: return 120;
-    case SEQ_COL_DRUM: return 186;
-    case SEQ_COL_VEL:  return 252;
+    case SEQ_COL_MODE: return 58;
+    case SEQ_COL_GATE: return 104;
+    case SEQ_COL_DRUM: return 154;
+    case SEQ_COL_KIT:  return 204;
+    case SEQ_COL_VEL:  return 258;
     default:           return 26 + col * STEP_W + (col / 4) * 4 + (col / 16) * 4;
     }
 }
@@ -252,6 +256,7 @@ static void render_seq(const app_state_t *a)
         display_text(seq_col_x(SEQ_COL_MODE) + (TCHAR_W - 8) / 2, 20, "M", 1, C_DIM);
         display_text(seq_col_x(SEQ_COL_GATE) + (2 * TCHAR_W - 16) / 2, 20, "G%", 1, C_DIM);
         display_text(seq_col_x(SEQ_COL_DRUM) + (2 * TCHAR_W - 16) / 2, 20, "DR", 1, C_DIM);
+        display_text(seq_col_x(SEQ_COL_KIT) + (2 * TCHAR_W - 24) / 2, 20, "KIT", 1, C_DIM);
         display_text(seq_col_x(SEQ_COL_VEL) + (3 * TCHAR_W - 24) / 2, 20, "VEL", 1, C_DIM);
     }
 
@@ -282,13 +287,18 @@ static void render_seq(const app_state_t *a)
             } else if (c == SEQ_COL_MODE) {
                 bool aut = a->preset.seq_auto & (1u << b);
                 bool tog = a->preset.seq_toggle & (1u << b);
-                buf[0] = tog ? 'T' : aut ? 'A' : 'H';
+                bool off = a->preset.seq_off & (1u << b);
+                buf[0] = off ? 'O' : tog ? 'T' : aut ? 'A' : 'H';
                 buf[1] = 0;
-                color = tog ? ((a->seq_on & (1u << b)) ? C_TEXT : C_DIM)   /* T: on (green) / off */
+                color = off ? C_SEQ_OFF
+                            : tog ? ((a->seq_on & (1u << b)) ? C_TEXT : C_DIM)   /* T: on (green) / off */
                             : aut ? C_TITLE : C_WARN;
             } else if (c == SEQ_COL_GATE) {
                 snprintf(buf, sizeof(buf), "%2d", a->preset.seq_gate[b]);   /* 5-95, right-justified */
                 color = C_TEXT;
+            } else if (c == SEQ_COL_KIT) {
+                snprintf(buf, sizeof(buf), "%2d", a->preset.seq_kit[b]);    /* grey: DR is B, no effect */
+                color = a->preset.seq_drum[b] ? C_TEXT : C_DIM;
             } else if (c == SEQ_COL_VEL) {
                 snprintf(buf, sizeof(buf), "%3d", a->preset.seq_vel[b]);    /* right-justified */
                 color = a->preset.seq_vel[b] ? C_TEXT : C_DIM;
@@ -475,8 +485,8 @@ static void frame(int x, int y, int w, int h, uint16_t c)
 
 /* Performance mode, below the header: the pitch on the left and a 4x4 grid
  * of the buttons on the right (1-4 bottom row ... 13-16 top row), showing
- * the A/H/T mode of each button with steps. Nothing is selected or edited:
- * up / down change the pitch. */
+ * the A/H/T/O mode of each button with steps. Only the pitch can be edited
+ * (GPIO0): then it has a red frame and up / down change it. */
 static void render_perf(const app_state_t *a)
 {
     char buf[8];
@@ -518,6 +528,9 @@ static void render_perf(const app_state_t *a)
     display_text((pw - 5 * 8) / 2, 66, "PITCH", 1, C_DIM);
     snprintf(buf, sizeof(buf), a->pitch ? "%+d" : "0", a->pitch);
     display_text((pw - (int)strlen(buf) * 24) / 2, 80, buf, 3, a->pitch ? C_HELD : C_WHITE);
+    if (a->edit) {
+        frame((pw - 88) / 2, 76, 88, 32, C_EDIT);
+    }
 
     /* beats 1 2 3 4 1 2 3 4 (2 bars) as squares under the pitch; the beat
      * being played is lit while the sequencer runs */
@@ -544,13 +557,16 @@ static void render_perf(const app_state_t *a)
         display_fill_rect(x, y, sq, sq, (a->held & bit) ? C_BLE_OFF : DISPLAY_RGB(25, 25, 35));
         if (steps) {
             bool tog = a->preset.seq_toggle & bit, aut = a->preset.seq_auto & bit;
-            char m[2] = {tog ? 'T' : aut ? 'A' : 'H', 0};
-            uint16_t c = tog ? ((a->seq_on & bit) ? C_TEXT : C_DIM) : aut ? C_TITLE : C_WARN;
+            bool off = a->preset.seq_off & bit;
+            char m[2] = {off ? 'O' : tog ? 'T' : aut ? 'A' : 'H', 0};
+            uint16_t c = off ? C_SEQ_OFF : tog ? ((a->seq_on & bit) ? C_TEXT : C_DIM) : aut ? C_TITLE : C_WARN;
             display_text(x + (sq - 16) / 2, y + (sq - 16) / 2, m, 2, c);
         }
     }
 
-    display_text_centered(DISPLAY_H - 12, DISPLAY_ARROW_UP "/" DISPLAY_ARROW_DOWN " pitch   </> slot   hold #: exit",
+    display_text_centered(DISPLAY_H - 12,
+                          a->edit ? DISPLAY_ARROW_UP "/" DISPLAY_ARROW_DOWN " pitch +1/-1   E: done"
+                                  : "E: edit pitch   </> slot   hold #: exit",
                           1, C_DIM);
 }
 

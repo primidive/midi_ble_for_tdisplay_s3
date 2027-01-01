@@ -28,24 +28,27 @@
  * Sequencer screen: page 1 = 32 steps of 16th notes (2 bars) per button,
  * page 2 = M, G%, DR, VEL. Reached by moving right of VEL or left of N1;
  * moving past step 32 goes to page 2, and past either end back to the table.
- *   Fn / Sym          :  move up / down   (EDIT: step: down - + F E ... 0, up back to -; mode: down A -> H -> T, up back;
- *                         gate % +5 / -5 (5-95); DR: B -> 27 ... 87 / back; velocity +1 / -1)
+ *   Fn / Sym          :  move up / down   (EDIT: step: down - + F E ... 0, up back to -; mode: down A -> H -> T -> O, up back;
+ *                         gate % +5 / -5 (5-95); DR: B -> 21 ... 88 / back;
+ *                         KIT: 1 -> 2 -> 9 ... 49 -> 57 / back; velocity +1 / -1)
  *   w / 2             :  move left / right (EDIT: BPM -1 / +1; past either end: back to the table;
  *                        held: keeps moving along the 32 steps, stopping at 1 / 32)
  *   q / 1             :  BPM -1 / +1 (hold to repeat) (EDIT: move left / right)
  *   A buttons play their steps by themselves; H buttons only while held (and
  *   then not as a plain chord); a press on a T button switches its steps on /
  *   off (also not a chord; every T button starts off and stays as it is
- *   when the sequencer stops). The sequencer keeps
+ *   when the sequencer stops); an O button's steps never play and it plays
+ *   its chord when pressed, like on the normal screen. The sequencer keeps
  *   running outside this mode.
  *
- * Performance mode (a held 1 s; again to leave): nothing can be edited.
+ * Performance mode (a held 1 s; again to leave): only the pitch can be edited.
  * The screen shows the pitch and a 4x4 grid of the buttons (1-4 bottom
  * row ... 13-16 top row) with the mode of each button that has steps.
- *   Fn / Sym          :  pitch +1 / -1 semitone
+ *   GPIO0             :  edit the pitch on / off (PERF and the pitch frame turn red)
+ *   Fn / Sym          :  editing: pitch +1 / -1 semitone
  *   q / 1             :  previous / next slot (also while the sequencer plays;
  *                        an unsaved pitch change alone is dropped without asking)
- *   GPIO0, w / 2, Del :  nothing
+ *   w / 2, Del        :  nothing
  *   The screen shows the header (slot, BPM, repeat n/4, battery) and the pitch
  *   (-48..+48), which moves every note of the slot in RAM, except buttons on
  *   channel 10. GPIO14 held 5 s saves the moved notes (and the pitch starts
@@ -94,7 +97,7 @@ typedef struct {
     int sel_col[VIEW_COUNT];     /* selected column, per view */
     bool edit;                   /* EDIT (true) or NAVIGATE (false) mode */
     bool perf;                   /* performance mode (A held 1 s): no editing,
-                                    up / down change the pitch */
+                                    GPIO0 then up / down change the pitch */
     int pitch;                   /* performance mode: semitones added to every note
                                     not on channel 10 (RAM only until saved) */
     bool confirm;                /* "Edits will be discarded" dialog shown */
@@ -121,11 +124,12 @@ typedef struct {
     bool usb_connected;          /* ... and a computer is connected: MIDI goes over USB */
 } app_state_t;
 
-#define SEQ_COL_MODE NUM_STEPS        /* A/H/T mode column */
+#define SEQ_COL_MODE NUM_STEPS        /* A/H/T/O mode column */
 #define SEQ_COL_GATE (NUM_STEPS + 1)  /* gate % column */
-#define SEQ_COL_DRUM (NUM_STEPS + 2)  /* B (button notes) or drum note 27-87 */
-#define SEQ_COL_VEL  (NUM_STEPS + 3)  /* velocity of the sequencer's notes */
-#define SEQ_COLS     (NUM_STEPS + 4)
+#define SEQ_COL_DRUM (NUM_STEPS + 2)  /* B (button notes) or drum note 21-88 */
+#define SEQ_COL_KIT  (NUM_STEPS + 3)  /* drum kit for DR notes */
+#define SEQ_COL_VEL  (NUM_STEPS + 4)  /* velocity of the sequencer's notes */
+#define SEQ_COLS     (NUM_STEPS + 5)
 
 /* usb_midi: switch the USB port to USB MIDI (GPIO14 held at start-up) */
 void app_start(bool usb_midi);

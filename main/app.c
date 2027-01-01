@@ -103,9 +103,28 @@ static int s_seq_step = -1;                /* step being played, -1 = stopped */
 static int64_t s_off_at[NUM_BUTTONS];      /* when each step's notes end (0 = at the next step) */
 
 /* Start the button's chord (its notes and channel) on a voice, at `vel` */
+/* Channel 10 plays one drum kit at a time, but sequencer DR notes choose a
+ * kit per button (KIT) and buttons on channel 10 have their own PAT. Before
+ * each note on channel 10 the kit it needs is selected if the channel isn't
+ * on it already; sounding notes keep their kit (on most synths). */
+static int s_ch10_patch = -1;                       /* patch last sent to channel 10; -1 = unknown */
+static void ch10_select(int patch)
+{
+    uint8_t program, bank;
+    if (patch != s_ch10_patch && presets_patch_lookup(patch, &program, &bank)) {
+        OUT_CC(DRUM_CHANNEL, 0, bank);
+        OUT_CC(DRUM_CHANNEL, 32, 0);
+        OUT_PC(DRUM_CHANNEL, program);
+        s_ch10_patch = patch;
+    }
+}
+
 static void voice_on_vel(voice_t *v, int b, uint8_t vel)
 {
     uint8_t ch = button_channel(b);
+    if (ch == DRUM_CHANNEL && vel > 0) {
+        ch10_select(s.preset.v[P_PATCH][b]);        /* the button's own kit */
+    }
     int n = 0;
     for (int k = 0; k < 4; k++) {
         uint8_t note = s.preset.v[P_NOTE0 + k][b];
@@ -129,12 +148,14 @@ static void voice_on(voice_t *v, int b)
     voice_on_vel(v, b, s.preset.v[P_VOL][b]);
 }
 
-/* Start a single drum note on channel 10 (sequencer steps with a DR note) */
-static void voice_on_drum(voice_t *v, uint8_t note, uint8_t vel)
+/* Start a single drum note on channel 10 (sequencer steps with a DR note),
+ * from drum kit `kit` */
+static void voice_on_drum(voice_t *v, uint8_t note, uint8_t vel, uint8_t kit)
 {
     v->count = 0;
     v->ch = DRUM_CHANNEL;
     if (vel > 0) {
+        ch10_select(kit);
         if (s_note_users[DRUM_CHANNEL][note]) {
             OUT_NOTE(DRUM_CHANNEL, note, 0);
         }
@@ -186,16 +207,23 @@ static bool seq_toggle(int b)
     return s.preset.seq_toggle & (1u << b);
 }
 
-/* Hold mode (H): neither A nor T */
+/* Off (O): the row never plays; the button plays its chord on every screen */
+static bool seq_off(int b)
+{
+    return s.preset.seq_off & (1u << b);
+}
+
+/* Hold mode (H): none of A, T, O */
 static bool seq_hold(int b)
 {
-    return !seq_auto(b) && !seq_toggle(b);
+    return !seq_auto(b) && !seq_toggle(b) && !seq_off(b);
 }
 
 /* Does button b's sequencer row play right now (if its step is on)? */
 static bool seq_row_plays(int b)
 {
     uint16_t bit = 1u << b;
+    if (seq_off(b)) return false;
     if (seq_auto(b)) return true;
     if (seq_toggle(b)) return s.seq_on & bit;
     return seq_screen() && (s.held & bit);
@@ -208,23 +236,24 @@ static void seq_row_silence(int b)
     s_off_at[b] = 0;
 }
 
-/* Button b's mode, one step along A -> H -> T (dir +1, Sym / down) or back
- * (dir -1, Fn / up); stops at either end. Returns true if it changed. */
+/* Button b's mode, one step along A -> H -> T -> O (dir +1, Sym / down) or
+ * back (dir -1, Fn / up); stops at either end. Returns true if it changed. */
 static bool seq_change_mode(int b, int dir)
 {
     uint16_t bit = 1u << b;
-    int m = seq_auto(b) ? 0 : seq_toggle(b) ? 2 : 1;
+    int m = seq_auto(b) ? 0 : seq_toggle(b) ? 2 : seq_off(b) ? 3 : 1;
     int nm = m + dir;
-    nm = nm < 0 ? 0 : nm > 2 ? 2 : nm;
+    nm = nm < 0 ? 0 : nm > 3 ? 3 : nm;
     if (nm == m) {
         return false;
     }
     s.preset.seq_auto = nm == 0 ? (s.preset.seq_auto | bit) : (s.preset.seq_auto & ~bit);
     s.preset.seq_toggle = nm == 2 ? (s.preset.seq_toggle | bit) : (s.preset.seq_toggle & ~bit);
+    s.preset.seq_off = nm == 3 ? (s.preset.seq_off | bit) : (s.preset.seq_off & ~bit);
     s.seq_on &= ~bit;                           /* a new T button starts off */
     s.dirty = true;
     if (!seq_row_plays(b)) {
-        seq_row_silence(b);                     /* now H and not held, or T and off */
+        seq_row_silence(b);                     /* now H and not held, T and off, or O */
     }
     return true;
 }
@@ -233,10 +262,10 @@ static bool seq_change_mode(int b, int dir)
  * doesn't play its chord directly: holding an H button lets its steps sound
  * while the sequencer runs; pressing a T button switches its steps on / off.
  * The same in performance mode. On the normal (NAV/EDIT) screen every
- * button always plays its chord. */
+ * button always plays its chord, and so does an off (O) button everywhere. */
 static bool seq_gated(int b)
 {
-    return seq_screen() && !seq_auto(b) && seq_has_steps(b);
+    return seq_screen() && !seq_auto(b) && !seq_off(b) && seq_has_steps(b);
 }
 
 static void button_down(int b)
@@ -287,6 +316,9 @@ static void out_button_sound(int b)
         OUT_CC(ch, 0, bank);       /* Bank select MSB */
         OUT_CC(ch, 32, 0);         /* Bank select LSB */
         OUT_PC(ch, program);
+        if (ch == DRUM_CHANNEL) {
+            s_ch10_patch = s.preset.v[P_PATCH][b];
+        }
     }
     OUT_CC(ch, 7, 127);            /* channel volume full: loudness comes from each button's velocity */
 }
@@ -296,6 +328,7 @@ static void out_button_sound(int b)
 static void out_slot_sounds(void)
 {
     int last[16];
+    s_ch10_patch = -1;             /* the synth may have been reset: send the kit again when needed */
     memset(last, -1, sizeof(last));
     for (int b = 0; b < NUM_BUTTONS; b++) {
         last[button_channel(b)] = b;
@@ -360,7 +393,7 @@ static void seq_tick(void)
     for (int b = 0; b < NUM_BUTTONS; b++) {
         if (seq_step_plays(s.preset.seq[b][s_seq_step], s.seq_pass) && seq_row_plays(b)) {
             if (s.preset.seq_drum[b]) {            /* sequencer notes: their own velocity */
-                voice_on_drum(&s_seqv[b], s.preset.seq_drum[b], s.preset.seq_vel[b]);
+                voice_on_drum(&s_seqv[b], s.preset.seq_drum[b], s.preset.seq_vel[b], s.preset.seq_kit[b]);
             } else {
                 voice_on_vel(&s_seqv[b], b, s.preset.seq_vel[b]);
             }
@@ -615,7 +648,7 @@ static bool handle_seq_key(uint8_t key, bool repeat)
                     s.dirty = true;
                 }
             } else if (s.seq_col == SEQ_COL_DRUM) {
-                /* B (0) <-> 27 ... 87 */
+                /* B (0) <-> 21 ... 88 */
                 int d = s.preset.seq_drum[b];
                 if (on) {
                     d = d == 0 ? SEQ_DRUM_MIN : d < SEQ_DRUM_MAX ? d + 1 : d;
@@ -624,6 +657,14 @@ static bool handle_seq_key(uint8_t key, bool repeat)
                 }
                 if (d != s.preset.seq_drum[b]) {
                     s.preset.seq_drum[b] = (uint8_t)d;
+                    s.dirty = true;
+                }
+            } else if (s.seq_col == SEQ_COL_KIT) {
+                /* 1 -> 2 -> 9 -> 17 -> 25 -> 26 -> 27 -> 33 -> 41 -> 49 -> 57 (up), and back */
+                int i = seq_kit_index(s.preset.seq_kit[b]);
+                int k = seq_kit_at(i < 0 ? 0 : i + (on ? 1 : -1));
+                if (k != s.preset.seq_kit[b]) {
+                    s.preset.seq_kit[b] = (uint8_t)k;
                     s.dirty = true;
                 }
             } else if (s.seq_col == SEQ_COL_GATE) {
@@ -681,9 +722,9 @@ static void show_msg(ble_msg_t m)
 }
 
 /* ---- Performance mode ----
- * A held for 1 s switches it on / off. Nothing can be edited: up / down
- * change the pitch, which transposes every note of the slot in RAM (not
- * buttons on channel 10). The 4x4 grid only shows the buttons' A/H/T modes. Leaving the mode puts the notes back unless
+ * A held for 1 s switches it on / off. Only the pitch can be edited (GPIO0,
+ * then up / down), which transposes every note of the slot in RAM (not
+ * buttons on channel 10). The 4x4 grid only shows the buttons' A/H/T/O modes. Leaving the mode puts the notes back unless
  * they were saved (GPIO14 held 5 s). */
 #define A_HOLD_MS   1000
 #define PITCH_MAX   48
@@ -773,13 +814,14 @@ static void perf_toggle(void)
 }
 
 /* Keys in performance mode; returns true if the key was handled here.
- * Nothing can be edited: up / down change the pitch (RAM only). */
+ * Only the pitch can be edited: GPIO0 (E) switches editing on / off, and
+ * while editing up / down change it (RAM only). */
 static bool handle_perf_key(uint8_t key, bool repeat)
 {
     switch (key) {
-    case CARDKB_KEY_FN:                                 /* up: pitch +1 */
-    case CARDKB_KEY_SYM:                                /* down: pitch -1 */
-        if (!repeat) {
+    case CARDKB_KEY_FN:                                 /* up: pitch +1 (editing) */
+    case CARDKB_KEY_SYM:                                /* down: pitch -1 (editing) */
+        if (!repeat && s.edit) {
             perf_set_pitch(s.pitch + (key == CARDKB_KEY_FN ? 1 : -1));
         }
         return true;
@@ -789,9 +831,13 @@ static bool handle_perf_key(uint8_t key, bool repeat)
             request_slot((s.slot + (key == CARDKB_KEY_1 ? 1 : NUM_SLOTS - 1)) % NUM_SLOTS);
         }
         return true;
+    case APP_KEY_GPIO0:                                 /* edit the pitch on / off */
+        if (!repeat) {
+            s.edit = !s.edit;
+        }
+        return true;
     case CARDKB_KEY_W:                                  /* left / right: nothing */
     case CARDKB_KEY_2:
-    case APP_KEY_GPIO0:                                 /* no edit mode */
     case CARDKB_KEY_DEL:                                /* no INFO screen */
         return true;
     default:

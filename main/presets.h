@@ -49,10 +49,15 @@ typedef struct {
     uint16_t seq_toggle;                /* bit per button: 1 = toggle (T): a press on the
                                            sequencer screen turns it on / off (its
                                            seq_auto bit is then 0) */
+    uint16_t seq_off;                   /* bit per button: 1 = off (O): its steps never
+                                           play and it plays its chord when pressed, on
+                                           every screen (seq_auto and seq_toggle bits 0) */
     uint8_t seq_gate[NUM_BUTTONS];      /* % of each step its notes sound (5-95, steps of 5) */
     uint8_t seq_drum[NUM_BUTTONS];      /* 0 = steps play the button's notes (B);
-                                           27-87 = steps play this drum note on channel 10 */
+                                           21-88 = steps play this drum note on channel 10 */
     uint8_t seq_vel[NUM_BUTTONS];       /* velocity of the sequencer's notes (0-127, 0 = silent) */
+    uint8_t seq_kit[NUM_BUTTONS];       /* drum kit (patch number, one of SEQ_KITS) for DR notes;
+                                           no effect when DR is B */
 } preset_t;
 
 /* A sequencer step: which of the 4 passes of the 32 steps it plays in.
@@ -75,9 +80,30 @@ static inline char seq_step_char(uint8_t v)
     return (v & SEQ_PASS_MASK) ? '+' : '-';
 }
 
-#define SEQ_DRUM_MIN      27
-#define SEQ_DRUM_MAX      87
+#define SEQ_DRUM_MIN      21
+#define SEQ_DRUM_MAX      88
 #define DRUM_CHANNEL      9         /* MIDI channel 10 (0-based) */
+
+/* Drum kits the KIT column offers (patch numbers on channel 10: Standard,
+ * Standard 2, Room, Power, Electronic, 808/909, Dance, Jazz, Brush,
+ * Orchestral, SFX) */
+#define SEQ_KIT_LIST      {1, 2, 9, 17, 25, 26, 27, 33, 41, 49, 57}
+#define SEQ_KIT_COUNT     11
+#define SEQ_KIT_DEFAULT   1
+/* Index of `kit` in SEQ_KIT_LIST, or -1 */
+static inline int seq_kit_index(int kit)
+{
+    static const uint8_t kits[SEQ_KIT_COUNT] = SEQ_KIT_LIST;
+    for (int i = 0; i < SEQ_KIT_COUNT; i++) {
+        if (kits[i] == kit) return i;
+    }
+    return -1;
+}
+static inline int seq_kit_at(int i)
+{
+    static const uint8_t kits[SEQ_KIT_COUNT] = SEQ_KIT_LIST;
+    return kits[i < 0 ? 0 : i >= SEQ_KIT_COUNT ? SEQ_KIT_COUNT - 1 : i];
+}
 
 #define SEQ_GATE_DEFAULT  25
 #define SEQ_GATE_MIN      5

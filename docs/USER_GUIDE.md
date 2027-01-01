@@ -110,7 +110,7 @@ From left to right:
 | **L / F** | Sync leader (orange **L**) or follower (**F**), only when sync is on |
 | **▶** | Green triangle: the sequencer is playing |
 | **Title** | The song title (on the sequencer screen and in performance mode: tempo and repeat, e.g. `236BPM 3/4`) |
-| **NAV / EDIT / PERF** | Navigate mode, edit mode (red), performance mode (yellow) |
+| **NAV / EDIT / PERF** | Navigate mode, edit mode (red), performance mode (yellow; red while editing the pitch) |
 | **Battery** | Charge level, or a lightning bolt while charging |
 
 ---
@@ -228,15 +228,24 @@ Move right past step 32 for each button's settings:
 
 | Column | Meaning |
 |---|---|
-| **M** | Mode: **A** (cyan) plays by itself; **H** (yellow) plays only while the button is held; **T** toggles: a press switches its steps on (green **T**) or off (grey **T**) |
+| **M** | Mode: **A** (cyan) plays by itself; **H** (yellow) plays only while the button is held; **T** toggles: a press switches its steps on (green **T**) or off (grey **T**); **O** (light red) is off: the steps never play and the button plays its chord when pressed, as normal |
 | **G%** | Gate: how much of each step the notes sound, 5–95 % |
-| **DR** | **B** = the button's chord, or a drum note 27–87 sent on channel 10 |
+| **DR** | **B** = the button's chord, or a drum note 21–88 sent on channel 10 |
+| **KIT** | The drum kit DR notes play: 1 Standard, 2 Standard 2, 9 Room, 17 Power, 25 Electronic, 26 808/909, 27 Dance, 33 Jazz, 41 Brush, 49 Orchestral, 57 SFX. Grey when DR is **B** (no effect) |
 | **VEL** | Velocity of the sequencer's notes |
 
 On this screen, `H` and `T` buttons don't play their chord when pressed:
 holding an `H` button lets its steps play, and pressing a `T` button switches
 its steps on or off. `T` buttons stay on when the sequencer stops; changing
-slot or panic switches them off.
+slot or panic switches them off. `O` buttons play their chord on every screen,
+and keep their steps for when you switch them back to another mode.
+
+**Different kits in one pattern.** Channel 10 plays one kit at a time, so
+before each drum note the controller switches channel 10 to that button's
+**KIT** if it isn't on it already. Notes already sounding keep their kit (on
+most synths, including FluidSynth-based ones), so button 1 can play an
+808/909 kick while button 2 plays a Standard snare. Buttons on channel 10
+work the same way with their own **PAT**.
 
 ### Editing the sequencer
 
@@ -246,9 +255,11 @@ Press **E** to edit:
 
 ![Editing a mode](images/13_seq_settings_edit.png)
 
+![Choosing kit 26 (808/909) for button 1; buttons 6-8 use B, so their KIT is grey](images/14_seq_kit_edit.png)
+
 | Key | Navigate mode | Edit mode |
 |---|---|---|
-| **↑ / ↓** | Up / down | Change the value: steps go `-` → `+` → `F` … `0` (down) and back (up); modes go `A` → `H` → `T` (down) and back; G% ±5; DR; VEL ±1 |
+| **↑ / ↓** | Up / down | Change the value: steps go `-` → `+` → `F` … `0` (down) and back (up); modes go `A` → `H` → `T` → `O` (down) and back; G% ±5; DR; KIT 1 → 2 → 9 → 17 → 25 → 26 → 27 → 33 → 41 → 49 → 57 (up) and back; VEL ±1 |
 | **← / →** | Left / right (hold to keep moving); past either end, back to the table | Tempo −1 / +1 BPM (hold to repeat) |
 | **< / >** | Tempo −1 / +1 BPM (hold to repeat) | Left / right |
 
@@ -259,9 +270,9 @@ The steps, settings and tempo are part of the slot: save them by holding
 
 ## 7. Performance mode
 
-Performance mode is for playing live. Nothing can be edited, so nothing can
-be changed by accident: only the **pitch** (transpose) can be moved, in
-memory.
+Performance mode is for playing live. Nothing can be changed by accident:
+only the **pitch** (transpose) can be edited, in memory, and only after
+pressing **E**.
 
 **Hold # for 1 second** to enter it, and again to leave:
 
@@ -273,16 +284,17 @@ memory.
   2 bars. The beat being played lights up green.
 - **Right:** a 4×4 grid of the buttons, laid out like the play caps: 1–4
   along the bottom row up to 13–16 along the top. A button with sequencer
-  steps shows its mode: `A`, `H` or `T` (green `T` = switched on). A held
+  steps shows its mode: `A`, `H`, `T` (green `T` = switched on) or `O` (off). A held
   button's square lights up.
 - **Bottom:** what the keys do.
 
 ### Pitch
 
-Press **↑** or **↓** to move the pitch up or down a semitone. It changes
-straight away; there is no edit step:
+Press **E** to edit the pitch: **PERF** and a frame around the pitch turn
+red. Then **↑** or **↓** move it up or down a semitone, straight away. Press
+**E** again when you're done:
 
-![Pitch raised by 5 while button 6 is held](images/21_perf_pitch.png)
+![Editing the pitch: raised by 5 while button 6 is held](images/21_perf_pitch_edit.png)
 
 The pitch (−48 to +48) moves every note of the slot at once, including held
 buttons and the sequencer's notes. Buttons on channel 10 and drum notes don't
@@ -294,12 +306,13 @@ notes then become the new pitch 0).
 
 | Key | What it does |
 |---|---|
-| **↑ / ↓** | Pitch +1 / −1 semitone |
+| **E** | Edit the pitch on / off |
+| **↑ / ↓** | While editing: pitch +1 / −1 semitone |
 | **< / >** | Previous / next slot, also while the sequencer plays. An unsaved pitch change is dropped without asking or a pop-up; other unsaved changes (made before entering performance mode) ask first |
-| **1**–**16** | Play, as on the sequencer screen: `H` buttons play their steps while held, `T` buttons toggle, `A` buttons play their chord |
+| **1**–**16** | Play, as on the sequencer screen: `H` buttons play their steps while held, `T` buttons toggle, `A` and `O` buttons play their chord |
 | **#** held 1 s | Leave performance mode |
 | **▶**, Enter, **W** | Play / stop, sync and panic / save, as usual |
-| **E**, **← / →**, Del | Nothing |
+| **← / →**, Del | Nothing |
 
 ---
 
@@ -384,7 +397,7 @@ new version straight away. The file format is described in the
 | Cap (key) | Navigate | Edit (**E**) | Performance mode |
 |---|---|---|---|
 | **1**–**16** | Play chords | Play (re-plays while editing that button) | Play (sequencer-screen rules) |
-| **↑ / ↓** (Fn / Sym) | Up / down | Value +1 / −1 | Pitch +1 / −1 |
+| **↑ / ↓** (Fn / Sym) | Up / down | Value +1 / −1 | Editing: pitch +1 / −1 |
 | **← / →** (W / 2) | Left / right | Table: move between columns. Sequencer: tempo ∓1 | – |
 | **< / >** (Q / 1) | Slot ∓1 (sequencer screen: tempo ∓1) | Table: notes ∓12, others ∓10. Sequencer: move | Slot ∓1 |
 | **#** (A) | Note names | Note names | Note names |
@@ -392,7 +405,7 @@ new version straight away. The file format is described in the
 | **▶** (Aa) | Sequencer play / stop | Same | Same |
 | Enter | Sync off / leader / follower | Same | Same |
 | Del | Table ↔ INFO | Table ↔ INFO | – |
-| **E** (GPIO0) | Edit mode | Navigate mode | – |
+| **E** (GPIO0) | Edit mode | Navigate mode | Edit the pitch on / off |
 | **W** (GPIO14) | Panic | Panic | Panic |
 | **W** held 5 s | Save | Save | Save |
 
@@ -547,7 +560,7 @@ sound is then a note number). Other numbers play the Standard kit:
 On channel 10, each note number plays a different drum. With GeneralUser GS
 these are the sounds (the names are the SoundFont's own), shown by MIDI note
 number and by note name as the controller shows it (60 = C4). Use these numbers
-in N1–N4 for a button on channel 10, or in the sequencer's **DR** column (27–87).
+in N1–N4 for a button on channel 10, or in the sequencer's **DR** column (21–88).
 The same kits as PAT 261–271, for use on any channel, have the same sounds.
 
 **All kits side by side**, by MIDI note. Each column is a kit, with its PAT

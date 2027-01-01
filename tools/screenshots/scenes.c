@@ -75,13 +75,17 @@ int main(void)
     base(28); g.seq_mode = true; g.seq_col = 8; g.seq_playing = true; g.seq_beat = 2; g.seq_pass = 1;
     g.seq_on = (1u << 0) | (1u << 8); save("10_seq_steps_playing");
     base(28); g.seq_mode = true; g.seq_col = 6; g.sel_row = 2; g.edit = true; g.dirty = true; save("11_seq_steps_edit");
-    base(28); g.seq_mode = true; g.seq_col = SEQ_COL_MODE; g.seq_on = (1u << 0) | (1u << 4); save("12_seq_settings");
+    base(28); g.seq_mode = true; g.seq_col = SEQ_COL_MODE; g.seq_on = (1u << 0) | (1u << 4);
+    g.preset.seq_toggle &= ~(1u << 5); g.preset.seq_off |= 1u << 5; save("12_seq_settings");
     base(28); g.seq_mode = true; g.seq_col = SEQ_COL_MODE; g.sel_row = 1; g.edit = true; save("13_seq_settings_edit");
+    base(9); g.seq_mode = true; g.seq_col = SEQ_COL_KIT; g.sel_row = 0; g.edit = true; g.dirty = true;
+    g.preset.seq_kit[0] = 26; save("14_seq_kit_edit");
 
     /* --- performance mode --- */
     base(28); g.perf = true; g.seq_playing = true; g.seq_beat = 4; g.seq_pass = 2;
-    g.seq_on = (1u << 0) | (1u << 8) | (1u << 12); save("20_perf_nav");
-    base(28); g.perf = true; g.pitch = 5; g.dirty = true; g.held = 1u << 5; save("21_perf_pitch");
+    g.seq_on = (1u << 0) | (1u << 8) | (1u << 12);
+    g.preset.seq_toggle &= ~(1u << 5); g.preset.seq_off |= 1u << 5; save("20_perf_nav");
+    base(28); g.perf = true; g.edit = true; g.pitch = 5; g.dirty = true; g.held = 1u << 5; save("21_perf_pitch_edit");
     base(28); g.perf = true; g.ble_msg = MSG_PERF_ON; save("24_perf_popup");
 
     /* --- info screen --- */

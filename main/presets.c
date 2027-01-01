@@ -69,6 +69,7 @@ static void factory_preset(int slot, preset_t *out)
     out->seq_auto = SEQ_AUTO_DEFAULT;
     memset(out->seq_vel, SEQ_VEL_DEFAULT, sizeof(out->seq_vel));
     memset(out->seq_gate, SEQ_GATE_DEFAULT, sizeof(out->seq_gate));
+    memset(out->seq_kit, SEQ_KIT_DEFAULT, sizeof(out->seq_kit));
     for (int b = 0; b < NUM_BUTTONS; b++) {
         for (int c = 0; c < NUM_COLS; c++) {
             out->v[c][b] = (*s_factory[slot])[b][c];
@@ -86,11 +87,15 @@ static void factory_preset(int slot, preset_t *out)
         } else if (seq[b].mode == 'T' || seq[b].mode == 't') {
             out->seq_auto &= ~(1u << b);
             out->seq_toggle |= 1u << b;
+        } else if (seq[b].mode == 'O' || seq[b].mode == 'o') {
+            out->seq_auto &= ~(1u << b);
+            out->seq_off |= 1u << b;
         }
         int g = seq[b].gate;
         out->seq_gate[b] = g < SEQ_GATE_MIN ? SEQ_GATE_MIN : g > SEQ_GATE_MAX ? SEQ_GATE_MAX : g;
         out->seq_drum[b] = (seq[b].drum >= SEQ_DRUM_MIN && seq[b].drum <= SEQ_DRUM_MAX) ? seq[b].drum : 0;
         out->seq_vel[b] = seq[b].vel > 127 ? 127 : seq[b].vel;
+        out->seq_kit[b] = seq_kit_index(seq[b].kit) >= 0 ? seq[b].kit : SEQ_KIT_DEFAULT;
     }
 }
 
@@ -113,14 +118,16 @@ size_t presets_format(int slot, const preset_t *p, char *buf, size_t len)
         "# SEQ = sequencer steps 1-32: + = every time, - = never, or a hex digit 0-F\n"
         "# for which of 4 repeats it plays in (8 = 1st, 4 = 2nd, 2 = 3rd, 1 = 4th;\n"
         "# e.g. A = 1st and 3rd), M = A (plays by itself), H (plays only while the\n"
-        "# button is held) or T (a press turns it on / off), G%% = how much of each step\n"
+        "# button is held), T (a press turns it on / off) or O (off: the button just\n"
+        "# plays its chord), G%% = how much of each step\n"
         "# the notes sound, 5-95 in steps of 5, DR = what the steps play: B (the button's notes)\n"
-        "# or a drum note 27-87 sent on channel 10, SVEL = velocity of the\n"
+        "# or a drum note 21-88 sent on channel 10, KIT = drum kit for DR notes: 1, 2,\n"
+        "# 9, 17, 25, 26, 27, 33, 41, 49 or 57 (no effect when DR is B), SVEL = velocity of the\n"
         "# sequencer's notes 0-127 (0 = silent)\n"
         "# BPM = sequencer tempo for this song (30-300)\n"
         "TITLE: %s\n"
         "BPM: %d\n"
-        "#      N1   N2   N3   N4  PAT   CH  VEL  %-*s  M   G%%  DR  SVEL\n", slot + 1, p->title, p->bpm,
+        "#      N1   N2   N3   N4  PAT   CH  VEL  %-*s  M   G%%  DR  KIT  SVEL\n", slot + 1, p->title, p->bpm,
         NUM_STEPS, "SEQ");
     for (int b = 0; b < NUM_BUTTONS && n < len; b++) {
         char steps[NUM_STEPS + 1];
@@ -134,11 +141,12 @@ size_t presets_format(int slot, const preset_t *p, char *buf, size_t len)
         } else {
             strcpy(drum, "B");
         }
-        n += snprintf(buf + n, len - n, "B%-3d %4d %4d %4d %4d %4d %4d %4d  %s  %c  %3d  %2s  %4d\n", b + 1,
+        n += snprintf(buf + n, len - n, "B%-3d %4d %4d %4d %4d %4d %4d %4d  %s  %c  %3d  %2s  %3d  %4d\n", b + 1,
                       p->v[P_NOTE0][b], p->v[P_NOTE1][b], p->v[P_NOTE2][b], p->v[P_NOTE3][b],
                       p->v[P_PATCH][b], p->v[P_CHANNEL][b], p->v[P_VOL][b],
-                      steps, (p->seq_toggle & (1u << b)) ? 'T' : (p->seq_auto & (1u << b)) ? 'A' : 'H',
-                      p->seq_gate[b], drum,
+                      steps, (p->seq_off & (1u << b)) ? 'O' : (p->seq_toggle & (1u << b)) ? 'T'
+                             : (p->seq_auto & (1u << b)) ? 'A' : 'H',
+                      p->seq_gate[b], drum, p->seq_kit[b],
                       p->seq_vel[b]);
     }
     return n;
@@ -155,8 +163,9 @@ bool presets_parse(const char *text, preset_t *out, char *err, size_t errlen)
     memset(out, 0, sizeof(*out));
     memset(out->seq_gate, SEQ_GATE_DEFAULT, sizeof(out->seq_gate));
     out->bpm = BPM_DEFAULT;
-    out->seq_auto = SEQ_AUTO_DEFAULT;              /* rows without A/H/T: A */
+    out->seq_auto = SEQ_AUTO_DEFAULT;              /* rows without A/H/T/O: A */
     memset(out->seq_vel, SEQ_VEL_DEFAULT, sizeof(out->seq_vel));
+    memset(out->seq_kit, SEQ_KIT_DEFAULT, sizeof(out->seq_kit));
     const char *p = text;
     while (*p) {
         const char *eol = strchr(p, '\n');
@@ -271,14 +280,17 @@ bool presets_parse(const char *text, preset_t *out, char *err, size_t errlen)
                 out->seq[b][i] = out->seq[b][i % tok];      /* 16 steps: play them twice */
             }
             while (isspace((unsigned char)*s)) s++;
-            if (strchr("AaHhTt", *s) && *s) {                   /* optional mode */
+            if (strchr("AaHhTtOo", *s) && *s) {                 /* optional mode */
                 out->seq_toggle &= ~(1u << b);
+                out->seq_off &= ~(1u << b);
                 if (*s == 'A' || *s == 'a') {
                     out->seq_auto |= 1u << b;
                 } else {
                     out->seq_auto &= ~(1u << b);
                     if (*s == 'T' || *s == 't') {
                         out->seq_toggle |= 1u << b;
+                    } else if (*s == 'O' || *s == 'o') {
+                        out->seq_off |= 1u << b;
                     }
                 }
                 s++;
@@ -313,21 +325,33 @@ bool presets_parse(const char *text, preset_t *out, char *err, size_t errlen)
                         have_dr = true;
                     }
                     while (isspace((unsigned char)*s)) s++;
-                    if (have_dr && isdigit((unsigned char)*s)) {  /* optional SVEL */
-                        long v = strtol(s, &end, 10);
+                    if (have_dr && isdigit((unsigned char)*s)) {  /* optional [KIT] SVEL */
+                        long n1 = strtol(s, &end, 10), n2 = -1;
+                        s = end;
+                        while (isspace((unsigned char)*s)) s++;
+                        if (isdigit((unsigned char)*s)) {         /* two numbers: KIT SVEL */
+                            n2 = strtol(s, &end, 10);
+                            s = end;
+                            while (isspace((unsigned char)*s)) s++;
+                            if (seq_kit_index((int)n1) < 0) {
+                                snprintf(err, errlen, "line %d (B%d): KIT must be 1, 2, 9, 17, 25, 26, 27, 33, 41, 49 or 57",
+                                         line_no, b + 1);
+                                return false;
+                            }
+                            out->seq_kit[b] = (uint8_t)n1;
+                        }
+                        long v = n2 >= 0 ? n2 : n1;               /* one number: SVEL (older files) */
                         if (v < 0 || v > 127) {
                             snprintf(err, errlen, "line %d (B%d): SVEL must be 0-127", line_no, b + 1);
                             return false;
                         }
                         out->seq_vel[b] = (uint8_t)v;
-                        s = end;
-                        while (isspace((unsigned char)*s)) s++;
                     }
                 }
             }
         }
         if (*s && *s != '#') {
-            snprintf(err, errlen, "line %d (B%d): unexpected text after VEL (7 numbers, then optionally SEQ, A/H/T, G%%, DR and SVEL)",
+            snprintf(err, errlen, "line %d (B%d): unexpected text after VEL (7 numbers, then optionally SEQ, A/H/T/O, G%%, DR, KIT and SVEL)",
                      line_no, b + 1);
             return false;
         }
