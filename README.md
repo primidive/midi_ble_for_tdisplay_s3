@@ -57,7 +57,7 @@ changed.
 |---|---|---:|---:|---|
 | M5Stack CardKB2 | [2221-U215-ND](https://www.digikey.com/en/products/result?keywords=2221-U215-ND) | $9.95 | $9.95 | Digi-Key |
 | Grove-to-STEMMA QT cable (also [on Amazon, 5 for about $12](https://www.amazon.com/dp/B0HCPKVQSS)) | [1528-4528-ND](https://www.digikey.com/en/products/result?keywords=1528-4528-ND) | $1.95 | $1.95 | Digi-Key |
-| Power switch (also [on Amazon, 50 for about $7](https://www.amazon.com/dp/B0HQBGDK5K)) | [3870-ND](https://www.digikey.com/en/products/result?keywords=3870-ND) | $0.95 | – | Digi-Key |
+| Power switch (also [on Amazon, 50 for about $7](https://www.amazon.com/dp/B0HQBGDK5K)) | [3870-ND](https://www.digikey.com/en/products/detail/adafruit-industries-llc/3870/9565772) | $0.95 | – | Digi-Key |
 | Digi-Key tax and shipping | | $9.74 | $8.87 | Digi-Key |
 | LilyGO T-Display S3 | H577 (with pins) or H569 (no pins) | $9.54 | $9.54 | LilyGO |
 | LilyGO tax and shipping | | $7.50 | $7.50 | LilyGO |
