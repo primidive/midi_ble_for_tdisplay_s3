@@ -37,4 +37,4 @@
 /* Net current into the battery while charging (mA): the charger's current
  * minus what the board itself uses. If the estimate reaches 100% too soon,
  * lower this; if it's still climbing after the battery is full, raise it. */
-#define USER_CHARGE_CURRENT_MA      700
+#define USER_CHARGE_CURRENT_MA      400

@@ -17,9 +17,10 @@ what the screen shows.
 8. [The INFO screen](#8-the-info-screen)
 9. [Bluetooth and USB MIDI](#9-bluetooth-and-usb-midi)
 10. [Syncing two boards](#10-syncing-two-boards)
-11. [Wi-Fi: updates and the web editor](#11-wi-fi-updates-and-the-web-editor)
-12. [Quick reference](#12-quick-reference)
-13. [Patch numbers with GeneralUser GS](#13-patch-numbers-with-generaluser-gs)
+11. [Playing together](#11-playing-together)
+12. [Wi-Fi: updates and the web editor](#12-wi-fi-updates-and-the-web-editor)
+13. [Quick reference](#13-quick-reference)
+14. [Patch numbers with GeneralUser GS](#14-patch-numbers-with-generaluser-gs)
     ([drum sounds in each kit](#drum-sounds-in-each-kit))
 
 ---
@@ -147,7 +148,7 @@ The main screen lists the 16 buttons, 8 at a time:
 |---|---|
 | **#** | Button number |
 | **N1–N4** | The chord's notes (`--` = no note) |
-| **PAT** | Patch (sound): 1–128, or 129–271 for extra patches. See the [patch list for GeneralUser GS](#13-patch-numbers-with-generaluser-gs) |
+| **PAT** | Patch (sound): 1–128, or 129–271 for extra patches. See the [patch list for GeneralUser GS](#14-patch-numbers-with-generaluser-gs) |
 | **CH** | MIDI channel 1–16 (channel 10 is usually drums) |
 | **VEL** | Velocity (loudness) 0–127 |
 
@@ -374,7 +375,7 @@ Press **Del** to switch between the button table and the INFO screen:
 ![The INFO screen](images/30_info.png)
 
 It shows the firmware version, the song, the Bluetooth name and state, sync,
-the Wi-Fi address, the address of the [web editor](#11-wi-fi-updates-and-the-web-editor)
+the Wi-Fi address, the address of the [web editor](#12-wi-fi-updates-and-the-web-editor)
 (for example `tdisplay-s3.local/presets`; type it into a browser on the same
 network. If your phone or browser can't open `.local` names, as on many
 Android phones, use the Wi-Fi line's IP address instead, e.g.
@@ -470,7 +471,57 @@ repeats, and starts and stops with it:
 
 ---
 
-## 11. Wi-Fi: updates and the web editor
+## 11. Playing together
+
+Several people can play together, each on their own controller, all sending
+to **one** Bluetooth receiver: a phone or tablet running a synth app, or a
+Bluetooth MIDI receiver plugged into a synthesizer. Each controller has its
+own Bluetooth connection to the receiver, and the receiver mixes everyone
+into one sound. The boards can also keep their sequencers in time with each
+other over **ESP-NOW**, a direct radio link between the boards.
+
+![Four controllers playing into one phone over Bluetooth, with the leader keeping the followers in time over ESP-NOW](images/collaboration.svg)
+
+**Setting up**
+
+1. **Give every controller its own Bluetooth name**, e.g. "BLE MIDI P1" to
+   "BLE MIDI P4", so you can tell them apart when you connect. The name is
+   set when the firmware is built (`idf.py menuconfig` → *Bluetooth MIDI
+   name*).
+2. **Give each player their own MIDI channel.** Set the **CH** column of the
+   slot each person plays (player 1 on channel 1, player 2 on channel 2, and
+   so on). Each controller sends its own patch (**PAT**) on its channel, so
+   with a multi-timbral app, such as bs-16i with its 16 parts, every player
+   gets a different instrument. Players who share a channel share a sound.
+3. **Connect each controller from inside the synth app** (or the receiver),
+   one at a time. Each shows light blue when it's connected.
+4. **Keep the sequencers in time (optional):** press **Enter** on one board
+   until it shows an orange **L** (leader) and on the others until they show
+   **F** (followers). See [Syncing two boards](#10-syncing-two-boards).
+
+- Notes always travel over Bluetooth. ESP-NOW carries only the timing
+  (tempo, beats, bars, start and stop), so each player still chooses their
+  own slot, sounds and steps.
+- The receiver sets how many controllers can connect simultaneously.
+  Simultaneous connections have been tested successfully with 7 MIDI
+  controller devices on an Android phone, but the real limit could be higher
+  or lower, depending on the receiving device's Bluetooth chip. Some apps
+  listen to only one Bluetooth MIDI device, so connect everyone and check
+  that each player is heard. CME WIDI receivers can group several Bluetooth
+  MIDI devices (see the receiver's manual).
+
+  ![7 devices connected on an Android phone using bs-16i](images/android_7dev.png)
+
+  *7 devices connected on an Android phone using bs-16i*
+
+- Stay within a few metres of the receiver. All the controllers share the
+  same radio band.
+- The speakers must still be wired (see
+  [Connecting to a synthesizer](#connecting-to-a-synthesizer)).
+
+---
+
+## 12. Wi-Fi: updates and the web editor
 
 **Firmware updates** arrive over Wi-Fi. The screen shows the progress, and
 the board restarts by itself when it's done. If the new firmware can't
@@ -487,7 +538,7 @@ needed. The board loads the new version straight away. The file format is descri
 
 ---
 
-## 12. Quick reference
+## 13. Quick reference
 
 | Cap (key) | Navigate | Edit (**E**) | Performance mode |
 |---|---|---|---|
@@ -506,7 +557,7 @@ needed. The board loads the new version straight away. The file format is descri
 
 ---
 
-## 13. Patch numbers with GeneralUser GS
+## 14. Patch numbers with GeneralUser GS
 
 This lists the sound each **PAT** number plays with the SoundFont
 **GeneralUser GS SoftSynth v1.44** (`GeneralUser GS SoftSynth v1.44.sf2`),

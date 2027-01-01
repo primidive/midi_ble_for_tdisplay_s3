@@ -305,6 +305,20 @@ board (remembered across restarts):
   channel). A follower keeps its Wi-Fi radio awake for timely messages, which
   uses a little more battery.
 
+### Playing together
+
+Several players can each use their own controller, all connected over
+Bluetooth to **one** receiver (a phone or tablet synth app, or a Bluetooth MIDI
+receiver on a synth), which mixes everyone into one sound. Give each board its
+own Bluetooth name (`idf.py menuconfig` → *Bluetooth MIDI name*) and each player
+their own MIDI channel (the slot's **CH** column), so a multi-timbral app gives
+every player a different instrument. One board leads and the others follow over
+ESP-NOW to keep the sequencers in time; notes still travel over Bluetooth, and
+only the timing goes over ESP-NOW. Whether all players are heard depends on the
+receiver: some apps listen to only one Bluetooth MIDI device.
+
+![Four controllers playing into one phone over Bluetooth, synced over ESP-NOW](docs/images/collaboration.svg)
+
 ## USB MIDI
 
 Normally the USB port is used for flashing and logs. To use it as a **USB MIDI
@@ -365,7 +379,7 @@ B16    48   20   20   20   33    2   90
 |---|---|
 | `TITLE` | Song name shown at the top of the screen (up to 31 characters) |
 | N1–N4 | Notes 21–108 (60 = middle C); 20 = no note |
-| PAT | Patch 1–128 (129–271 = extra patches from the table in `main/midi_init.h`); 0 = none. Sound names for GeneralUser GS: [user guide, section 13](docs/USER_GUIDE.md#13-patch-numbers-with-generaluser-gs) |
+| PAT | Patch 1–128 (129–271 = extra patches from the table in `main/midi_init.h`); 0 = none. Sound names for GeneralUser GS: [user guide, section 14](docs/USER_GUIDE.md#14-patch-numbers-with-generaluser-gs) |
 | CH | MIDI channel 1–16 |
 | VEL | Note velocity 0–127; 0 = silent |
 | `BPM` | Sequencer tempo for this song, 30–300 (default 120) |
