@@ -31,7 +31,7 @@
  * Sequencer screen: page 1 = 32 steps of 16th notes (2 bars) per button,
  * page 2 = M, G%, DR, VEL. Reached by moving right of VEL or left of N1;
  * moving past step 32 goes to page 2, and past either end back to the table.
- *   Fn / Sym          :  move up / down   (EDIT: step: down - + F E ... 0, up back to -; mode: down A -> H -> T -> O, up back;
+ *   Fn / Sym          :  move up / down   (EDIT: step: up - + 0 1 ... 9 A ... F, down back to -; mode: down A -> H -> T -> O, up back;
  *                         gate % +5 / -5 (5-95); DR: B -> 21 ... 88 / back;
  *                         KIT: 1 -> 2 -> 9 ... 49 -> 57 / back; velocity +1 / -1)
  *   w / 2             :  move left / right (also in EDIT; past either end: back to the table;

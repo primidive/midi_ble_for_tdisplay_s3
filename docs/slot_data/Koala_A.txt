@@ -1,0 +1,33 @@
+# MIDI controller preset - paste into any slot in the web editor (rows = buttons 1-16)
+# N1-N4 = notes 21-108 (20 = no note), PAT = patch 1-128 (129-271 = extra patch
+# table in midi_init.h, 0 = none), CH = MIDI channel 1-16, VEL = note velocity 0-127 (0 = silent)
+# TITLE = song name shown at the top of the screen (up to 31 characters)
+# SEQ = sequencer steps 1-32: + = every time, - = never, or a hex digit 0-F
+# for which of 4 repeats it plays in (8 = 1st, 4 = 2nd, 2 = 3rd, 1 = 4th;
+# e.g. A = 1st and 3rd), M = A (plays by itself), H (plays only while the
+# button is held), T (a press turns it on / off) or O (off: the button just
+# plays its chord), G% = how much of each step
+# the notes sound, 5-95 in steps of 5, DR = what the steps play: B (the button's notes)
+# or a drum note 21-88 sent on channel 10, KIT = drum kit for DR notes: 1, 2,
+# 9, 17, 25, 26, 27, 33, 41, 49 or 57 (no effect when DR is B), SVEL = velocity of the
+# sequencer's notes 0-127 (0 = silent)
+# BPM = sequencer tempo for this song (30-300)
+TITLE: Koala A
+BPM: 120
+#      N1   N2   N3   N4  PAT   CH  VEL  SEQ                               M   G%  DR  KIT  SVEL
+B1     36   20   20   20   41    4  104  --------------------------------  A   25   B    1   100
+B2     37   20   20   20   41    4  104  --------------------------------  A   25   B    1   100
+B3     38   20   20   20   41    4  104  --------------------------------  A   25   B    1   100
+B4     39   20   20   20   41    4  104  --------------------------------  A   25   B    1   100
+B5     40   20   20   20   41    4  104  --------------------------------  A   25   B    1   100
+B6     41   20   20   20   41    4  104  --------------------------------  A   25   B    1   100
+B7     42   20   20   20   41    4  104  --------------------------------  A   25   B    1   100
+B8     43   20   20   20   41    4  104  --------------------------------  A   25   B    1   100
+B9     44   20   20   20   41    4  104  --------------------------------  A   25   B    1   100
+B10    45   20   20   20   41    4  104  --------------------------------  A   25   B    1   100
+B11    46   20   20   20   41    4  104  --------------------------------  A   25   B    1   100
+B12    47   20   20   20   41    4  104  --------------------------------  A   25   B    1   100
+B13    48   20   20   20   41    4  104  --------------------------------  A   25   B    1   100
+B14    49   20   20   20   41    4  104  --------------------------------  A   25   B    1   100
+B15    50   20   20   20   41    4  104  --------------------------------  A   25   B    1   100
+B16    51   20   20   20   41    4  104  --------------------------------  A   25   B    1   100

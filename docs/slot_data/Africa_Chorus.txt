@@ -1,0 +1,33 @@
+# MIDI controller preset - paste into any slot in the web editor (rows = buttons 1-16)
+# N1-N4 = notes 21-108 (20 = no note), PAT = patch 1-128 (129-271 = extra patch
+# table in midi_init.h, 0 = none), CH = MIDI channel 1-16, VEL = note velocity 0-127 (0 = silent)
+# TITLE = song name shown at the top of the screen (up to 31 characters)
+# SEQ = sequencer steps 1-32: + = every time, - = never, or a hex digit 0-F
+# for which of 4 repeats it plays in (8 = 1st, 4 = 2nd, 2 = 3rd, 1 = 4th;
+# e.g. A = 1st and 3rd), M = A (plays by itself), H (plays only while the
+# button is held), T (a press turns it on / off) or O (off: the button just
+# plays its chord), G% = how much of each step
+# the notes sound, 5-95 in steps of 5, DR = what the steps play: B (the button's notes)
+# or a drum note 21-88 sent on channel 10, KIT = drum kit for DR notes: 1, 2,
+# 9, 17, 25, 26, 27, 33, 41, 49 or 57 (no effect when DR is B), SVEL = velocity of the
+# sequencer's notes 0-127 (0 = silent)
+# BPM = sequencer tempo for this song (30-300)
+TITLE: Africa Chorus
+BPM: 181
+#      N1   N2   N3   N4  PAT   CH  VEL  SEQ                               M   G%  DR  KIT  SVEL
+B1     59   56   51   44   55   12   95  +---------------+---------------  A   25  36    1   100
+B2     61   57   52   45   55   12   95  --------+---------------+-------  A   25  38    1   100
+B3     63   59   54   47   55   12   95  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-  A   25  69    1    60
+B4     64   61   56   49   55   12   95  +-----+---------+-----+---------  A   25  64    1   100
+B5     59   56   52   42   55   12   95  --------------+-----------------  A   25  60    1   100
+B6     63   59   54   42   55   12   95  ----------------+---------------  A   25  62    1   100
+B7     63   59   56   44   55   12   95  ------------------+-------------  A   25  61    1   100
+B8     61   58   54   51   55   12   95  --------------------------------  A   25   B    1   100
+B9     68   64   59   52   55   12   95  --------------------------------  A   25   B    1   100
+B10    69   64   61   57   55   12   95  --------------------------------  A   25   B    1   100
+B11    69   66   64   62   55   12   95  --------------------------------  A   25   B    1   100
+B12    69   66   64   61   55   12   95  --------------------------------  A   25   B    1   100
+B13    64   59   56   44   55   12   95  --------------------------------  A   25   B    1   100
+B14    66   61   57   46   55   12   95  --------------------------------  A   25   B    1   100
+B15    68   64   59   52   55   12   95  --------------------------------  A   25   B    1   100
+B16    68   64   61   59   55   12   95  --------------------------------  A   25   B    1   100

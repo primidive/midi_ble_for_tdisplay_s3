@@ -308,7 +308,7 @@ Press **E** to edit:
 
 | Key | Navigate mode | Edit mode |
 |---|---|---|
-| **↑ / ↓** | Up / down | Change the value: steps go `-` → `+` → `F` … `0` (down) and back (up); modes go `A` → `H` → `T` → `O` (down) and back; G% ±5; DR; KIT 1 → 2 → 9 → 17 → 25 → 26 → 27 → 33 → 41 → 49 → 57 (up) and back; VEL ±1 |
+| **↑ / ↓** | Up / down | Change the value: steps go `-` → `+` → `0` → `1` … `9` → `A` … `F` (up) and back (down); modes go `A` → `H` → `T` → `O` (down) and back; G% ±5; DR; KIT 1 → 2 → 9 → 17 → 25 → 26 → 27 → 33 → 41 → 49 → 57 (up) and back; VEL ±1 |
 | **← / →** | Left / right (hold to keep moving); past either end, back to the table | Same |
 | **< / >** | Nothing | Tempo −1 / +1 BPM (hold to repeat) |
 

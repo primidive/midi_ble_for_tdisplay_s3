@@ -624,18 +624,18 @@ static bool handle_seq_key(uint8_t key, bool repeat)
     const bool table = (s.view == VIEW_TABLE);
     const int b = s.sel_row;
     switch (key) {
-    case CARDKB_KEY_FN:                                 /* up   (EDIT: on / A) */
+    case CARDKB_KEY_FN:                                 /* up   (EDIT: step - + 0 ... F / A) */
     case CARDKB_KEY_SYM:                                /* down (EDIT: off / H) */
         if (!table) return true;
         if (s.edit) {
             const bool on = (key == CARDKB_KEY_FN);
             if (s.seq_col < NUM_STEPS) {
-                /* - is the top: down goes - -> + -> F -> E ... -> 0, up goes back */
+                /* up goes - -> + -> 0 -> 1 ... -> 9 -> A ... -> F, down goes back to - */
                 uint8_t *step = &s.preset.seq[b][s.seq_col];
-                int idx = *step == SEQ_OFF ? 0 : *step == SEQ_ON ? 1 : 2 + (15 - (*step & SEQ_PASS_MASK));
-                idx += on ? -1 : 1;
+                int idx = *step == SEQ_OFF ? 0 : *step == SEQ_ON ? 1 : 2 + (*step & SEQ_PASS_MASK);
+                idx += on ? 1 : -1;
                 idx = idx < 0 ? 0 : idx > 17 ? 17 : idx;
-                uint8_t v = idx == 0 ? SEQ_OFF : idx == 1 ? SEQ_ON : (SEQ_HEX | (15 - (idx - 2)));
+                uint8_t v = idx == 0 ? SEQ_OFF : idx == 1 ? SEQ_ON : (SEQ_HEX | (idx - 2));
                 if (v != *step) {
                     *step = v;
                     s.dirty = true;

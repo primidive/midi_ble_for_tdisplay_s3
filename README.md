@@ -244,7 +244,7 @@ of N1 on the table) gets there:
 
 | Column | Meaning | Edit (↑ / ↓) |
 |---|---|---|
-| Steps 1–32 | `+` play every time, `-` never, or a hex digit `0`–`F` (see below) | ↓: `-` → `+` → `F` → `E` … → `0`; ↑ goes back to `-` |
+| Steps 1–32 | `+` play every time, `-` never, or a hex digit `0`–`F` (see below) | ↑: `-` → `+` → `0` → `1` … `9` → `A` … `F`; ↓ goes back to `-` |
 | **M** | `A` plays by itself while the sequencer runs; `H` plays only while the button is held; `T` a press switches it on / off (green `T` = on); `O` off: its steps never play and the button plays its chord when pressed, on every screen | ↓: `A` → `H` → `T` → `O`; ↑ goes back |
 | **G%** | Gate: how much of each step the notes sound, 5–95 % | ±5 |
 | **DR** | `B` = the button's chord, or a drum note 21–88 sent on channel 10 | B → 21 … 88, and back |
@@ -382,6 +382,9 @@ while the board starts (see [USB MIDI](#usb-midi)).
 audio delay (often 150–300 ms) to play in time.
 
 ## Presets
+
+Ready-made songs to copy into any slot are in [docs/slot_data](docs/slot_data/)
+(one file per song; paste one into a slot in the web editor).
 
 Each slot is a text file (`slot01.txt` … `slot32.txt`) on a FAT partition in
 the board's flash:
