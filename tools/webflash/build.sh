@@ -7,6 +7,9 @@
 # never start in this build (no network name). Hardware settings come from
 # sdkconfig.dev1 (or the file given as the first argument).
 #
+# Each version gets its own folder docs/install/firmware/v<version>/ (binary +
+# manifest); older versions are kept so the install page can offer them.
+#
 # usage (in a shell where ESP-IDF's export.sh has been sourced):
 #   tools/webflash/build.sh [sdkconfig-file]
 set -e
@@ -28,9 +31,10 @@ sed -E -e 's/^CONFIG_OTA_PASSWORD=.*/CONFIG_OTA_PASSWORD=""/' \
        $SRC_CFG > $TMP/sdkconfig
 
 command -v idf.py >/dev/null || { echo 'run ESP-IDF export.sh first (idf.py not found)'; exit 1; }
-(cd $TMP && idf.py build >/dev/null)
+(cd $TMP && idf.py build >$TMP/build.log 2>&1) || { tail -30 $TMP/build.log; exit 1; }
 
-OUT=$REPO/docs/install/firmware
+INST=$REPO/docs/install
+OUT=$INST/firmware/v$VER
 mkdir -p $OUT
 BIN=midi_controller_nowifi_v$VER.bin
 (cd $TMP/build && python -m esptool --chip esp32s3 merge-bin -o $OUT/$BIN @flash_args >/dev/null)
@@ -51,20 +55,28 @@ if bad:
     sys.exit('private value found in the binary (' + ', '.join(bad) + '); binary deleted')
 PY
 
-# point the manifest at the new file (old binaries are removed)
-find $OUT -name 'midi_controller_nowifi_v*.bin' ! -name $BIN -delete
-cat > $REPO/docs/install/manifest.json <<JSON
-{
-  "name": "BLE MIDI controller (no Wi-Fi)",
-  "version": "$VER",
-  "new_install_prompt_erase": true,
-  "new_install_improv_wait_time": 0,
-  "builds": [
-    {
-      "chipFamily": "ESP32-S3",
-      "parts": [{ "path": "firmware/$BIN", "offset": 0 }]
-    }
-  ]
-}
-JSON
-echo "built docs/install/firmware/$BIN (v$VER)"
+# manifests: one per version (kept for every release), plus manifest.json = latest;
+# versions.json lists all versions, newest first, for the page's version menu
+python3 -I - "$INST" "$VER" "$BIN" <<'PY'
+import json, os, sys, datetime
+inst, ver, binname = sys.argv[1:4]
+def manifest(path):
+    return {"name": "BLE MIDI controller (no Wi-Fi)", "version": ver,
+            "new_install_prompt_erase": True, "new_install_improv_wait_time": 0,
+            "builds": [{"chipFamily": "ESP32-S3", "parts": [{"path": path, "offset": 0}]}]}
+json.dump(manifest(binname), open(os.path.join(inst, 'firmware', 'v' + ver, 'manifest.json'), 'w'), indent=2)
+vf = os.path.join(inst, 'versions.json')
+vers = json.load(open(vf)) if os.path.exists(vf) else []
+vers = [v for v in vers if v['version'] != ver]
+vers.append({"version": ver, "date": datetime.date.today().isoformat(),
+             "manifest": f"firmware/v{ver}/manifest.json"})
+key = lambda v: [int(x) for x in v['version'].split('.')]
+vers.sort(key=key, reverse=True)
+json.dump(vers, open(vf, 'w'), indent=2)
+latest = vers[0]['version']
+json.dump(manifest(f"firmware/v{latest}/midi_controller_nowifi_v{latest}.bin") | {"version": latest},
+          open(os.path.join(inst, 'manifest.json'), 'w'), indent=2)
+print('versions:', ', '.join(v['version'] for v in vers))
+PY
+echo "built docs/install/firmware/v$VER/$BIN (v$VER)"
+echo "attach it to the GitHub release v$VER"

@@ -20,6 +20,9 @@
   li { margin-bottom: 6px; }
   code { background: #eee; padding: 1px 4px; border-radius: 3px; }
   img { max-width: 100%; border-radius: 8px; }
+  .pick { margin: 0 0 18px; font-size: 15px; }
+  .pick select { font-size: 15px; padding: 4px 8px; margin-left: 8px; border-radius: 6px; }
+  .note { font-size: 14px; color: #555; }
 </style>
 </head>
 <body>
@@ -30,7 +33,9 @@
 <img src="../images/panel.jpg" alt="The controller: panel and inside the case">
 
 <div class="install">
-  <esp-web-install-button manifest="manifest.json">
+  <p class="pick"><label for="fw">Firmware version</label>
+    <select id="fw"><option value="manifest.json">latest</option></select></p>
+  <esp-web-install-button id="btn" manifest="manifest.json">
     <button slot="activate">Install</button>
     <span slot="unsupported" class="warn">Your browser can't install firmware. Please open this page
       in <b>Chrome</b> or <b>Edge</b> on a computer.</span>
@@ -38,6 +43,10 @@
   </esp-web-install-button>
   <div class="ver" id="ver"></div>
 </div>
+<p class="note">The newest version is recommended. Older versions stay here in case you need to go back
+  to one; see the <a href="https://github.com/primidive/midi_ble_for_tdisplay_s3/releases">releases</a>
+  for what changed. If an older version doesn't read your saved slots correctly, install it again with
+  <i>Erase device</i> ticked to start from its factory slots.</p>
 
 <h2>What you need</h2>
 <ul>
@@ -50,6 +59,7 @@
 <h2>Installing</h2>
 <ol>
   <li>Plug the board into the computer.</li>
+  <li>Leave <b>Firmware version</b> on the latest, unless you need an older one.</li>
   <li>Press <b>Install</b> above and choose the board in the list (usually
     <i>USB JTAG/serial debug unit</i>), then press <b>Connect</b>.</li>
   <li>Choose <b>Install BLE MIDI controller (no Wi-Fi)</b>. When asked <i>Erase device?</i>, leave the box
@@ -79,9 +89,25 @@
   (MIT licence).</p>
 
 <script>
-  fetch('manifest.json').then(r => r.json())
-    .then(m => { document.getElementById('ver').textContent = 'Firmware v' + m.version + ' · no Wi-Fi'; })
-    .catch(() => {});
+  const sel = document.getElementById('fw'), btn = document.getElementById('btn'),
+        ver = document.getElementById('ver');
+  function show() {
+    const o = sel.options[sel.selectedIndex];
+    btn.setAttribute('manifest', o.value);
+    ver.textContent = 'Firmware v' + o.dataset.version + ' · no Wi-Fi';
+  }
+  fetch('versions.json', {cache: 'no-cache'}).then(r => r.json()).then(list => {
+    sel.innerHTML = '';
+    list.forEach((v, i) => {
+      const o = document.createElement('option');
+      o.value = v.manifest;
+      o.dataset.version = v.version;
+      o.textContent = 'v' + v.version + (i === 0 ? ' (latest)' : '') + (v.date ? ' - ' + v.date : '');
+      sel.appendChild(o);
+    });
+    sel.addEventListener('change', show);
+    show();
+  }).catch(() => { ver.textContent = 'Firmware: latest · no Wi-Fi'; });
 </script>
 </body>
 </html>

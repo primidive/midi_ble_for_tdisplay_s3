@@ -1,0 +1,17 @@
+{
+  "name": "BLE MIDI controller (no Wi-Fi)",
+  "version": "1.15.15",
+  "new_install_prompt_erase": true,
+  "new_install_improv_wait_time": 0,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        {
+          "path": "midi_controller_nowifi_v1.15.15.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}
