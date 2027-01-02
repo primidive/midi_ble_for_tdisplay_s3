@@ -459,7 +459,17 @@ curl -X PUT --data-binary @slot05.txt \
 
 [MIT](LICENSE)
 
-The patch and drum kit names in the documentation come from the
-**GeneralUser GS** SoundFont by **S. Christian Collins**
-([schristiancollins.com/generaluser](https://schristiancollins.com/generaluser.php)).
-The SoundFont itself is not included in this repository.
+## Acknowledgements
+
+- **GeneralUser GS** SoundFont by **S. Christian Collins**
+  ([schristiancollins.com/generaluser](https://schristiancollins.com/generaluser.php)):
+  the patch and drum kit names in the documentation come from it. The SoundFont
+  itself is not included in this repository.
+- **font8x8_basic** by **Daniel Hepper** (public domain): the screen font in
+  `main/font8x8.h` is based on it.
+- Built with Espressif's **[ESP-IDF](https://github.com/espressif/esp-idf)**
+  (including the **NimBLE** Bluetooth stack), **[TinyUSB](https://github.com/hathach/tinyusb)**
+  by Ha Thach, and Espressif's **esp_tinyusb** and **mdns** components. These are
+  downloaded when building and are not part of this repository.
+- The songs in the [songbook](docs/SONGBOOK.pdf) and in [docs/slot_data](docs/slot_data/)
+  belong to their writers; the songbook names them on each song's page.

@@ -54,3 +54,9 @@ instead of spaces, and leave out the `# Slot N` number from the first line).
 
 Files are never removed from this folder: when a song is renamed, the new
 name gets its own file and the old one stays.
+
+## About the songs
+
+The song titles refer to songs that belong to their writers and publishers.
+These files hold only button set-ups (notes, sounds and rhythm steps) for
+playing along, not recordings, sheet music or lyrics.

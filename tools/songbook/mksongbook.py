@@ -199,6 +199,7 @@ body { font: 10pt -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
 .st { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1.5pt solid #1d1d1f; padding-bottom: 4pt; margin-bottom: 8pt; }
 .st h2 { margin: 0; font-size: 20pt; } .st .ar { color: #555; font-size: 12pt; margin-left: 8pt; font-weight: 400; }
 .st .meta { font-size: 10pt; color: #444; text-align: right; }
+.wr { font-size: 8.5pt; color: #555; margin: -4pt 0 8pt; }
 .chart { margin-bottom: 12pt; }
 .row { display: grid; grid-template-columns: repeat(32, 1fr) 22pt; align-items: center; break-inside: avoid; }
 .row.notes { height: 19pt; }
@@ -227,6 +228,22 @@ body { font: 10pt -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
 .nn { font-size: 7pt; color: #555; margin-top: 1pt; } .nn.empty { color: #bbb; }
 .foot { margin-top: 10pt; font-size: 7.5pt; color: #888; }
 """
+
+
+# songwriters, shown on each song page (keyed by song title, lower case)
+WRITERS = {
+    "wonderwall": "Noel Gallagher",
+    "africa": "David Paich and Jeff Porcaro",
+    "jump": "Eddie Van Halen, Alex Van Halen, Michael Anthony and David Lee Roth",
+}
+
+
+def writer_line(song):
+    w = WRITERS.get(song["title"].strip().lower())
+    if not w:
+        return ""
+    by = f" · performed by {html.escape(song['artist'])}" if song["artist"] else ""
+    return f'<div class="wr">Written by {html.escape(w)}{by}</div>'
 
 
 def slot_label(slots):
@@ -258,6 +275,8 @@ def build_html(songs, titles, bpm, buttons, sheet_id):
     <span style="color:{INK[3]}"><b>13–16</b></span> top row. The key at the bottom of each song shows
     what every button plays in that slot.
   </div>
+  <div class="foot">The songs belong to their writers, who are named on each song's page. The
+    lyric cues are there to help you find your place while playing.</div>
 </section>"""
     body = []
     for song in songs:
@@ -269,6 +288,7 @@ def build_html(songs, titles, bpm, buttons, sheet_id):
 <section class="song">
   <div class="st"><h2>{html.escape(song["title"])}<span class="ar">{html.escape(song["artist"])}</span></h2>
     <div class="meta">{meta}</div></div>
+  {writer_line(song)}
   <div class="chart">{header_row()}{lines}</div>
   <div class="legends">{legends}</div>
 </section>""")
