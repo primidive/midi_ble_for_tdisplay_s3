@@ -15,7 +15,7 @@ device or in a web browser.
 **3D-printable enclosure:** [MIDI controller enclosure for
 LilyGO T-Display S3 on Printables](https://www.printables.com/model/1990418-midi-controller-enclosure-for-lilygo-t-display-s3).
 
-<img src="docs/images/materials.jpg" alt="The parts: 1. LilyGO T-Display S3, 2. CardKB2, 3. Grove to Stemma QT cable, 4. 3.7 V LiPo battery, 5. power switch" width="480">
+<img src="docs/images/materials.jpg" alt="The parts: 1. LilyGO T-Display S3, 2. Grove to Stemma QT cable, 3. CardKB2, 4. 3.7 V LiPo battery, 5. power switch" width="480">
 
 More information about the build is on the
 [Printables page](https://www.printables.com/model/1990418-midi-controller-enclosure-for-lilygo-t-display-s3).
