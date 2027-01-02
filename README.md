@@ -1,5 +1,7 @@
 # BLE MIDI controller for the LilyGO T-Display S3
 
+[![Views](https://hits.sh/github.com/primidive/midi_ble_for_tdisplay_s3.svg?label=views&color=1f4f8f)](https://hits.sh/github.com/primidive/midi_ble_for_tdisplay_s3/)
+
 A battery-powered Bluetooth LE (or USB) MIDI controller built from a
 [LilyGO T-Display S3](https://github.com/Xinyuan-LilyGO/T-Display-S3) and an
 M5Stack CardKB2 keyboard. 16 keys each play a chord of up to 4 notes, with
