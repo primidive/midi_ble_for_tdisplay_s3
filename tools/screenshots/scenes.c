@@ -14,6 +14,13 @@ static app_state_t g;
 const app_state_t *app_state(void) { return &g; }
 int app_view_cols(view_t view) { return view == VIEW_TABLE ? 7 : 0; }
 int app_col_param(view_t view, int col) { static const int p[7] = {P_NOTE0, P_NOTE1, P_NOTE2, P_NOTE3, P_PATCH, P_CHANNEL, P_VOL}; (void)view; return p[col]; }
+/* Wi-Fi stand-ins (names as a board built with its own name shows them) */
+static bool s_wifi_on = true;
+const char *wifi_ble_name(void) { return CONFIG_BLE_MIDI_NAME; }
+const char *wifi_hostname(void) { return CONFIG_DEVICE_HOSTNAME; }
+bool wifi_enabled(void) { return s_wifi_on; }
+bool wifi_ota_password_saved(void) { return true; }
+const char *wifi_ota_password(void) { return ""; }
 static const esp_app_desc_t desc = {FW_VERSION};
 const esp_app_desc_t *esp_app_get_description(void) { return &desc; }
 #include "ui.c"
@@ -91,6 +98,23 @@ int main(void)
 
     /* --- info screen --- */
     base(1); g.view = VIEW_INFO; save("30_info");
+
+    /* --- Wi-Fi setup (INFO, then GPIO0) --- */
+    base(1); g.view = VIEW_INFO; g.wset.on = true; g.wset.typing = -1; g.wset.row = WSET_ROW_CONNECT;
+    strcpy(g.wset.ssid, "HomeNetwork"); strcpy(g.wset.pass, "correct-horse");
+    save("62_wifi_setup");
+    base(1); g.view = VIEW_INFO; g.wset.on = true; g.wset.typing = -1; g.wset.list = true;
+    g.wset.list_n = 4; g.wset.list_sel = 0;
+    static const struct { const char *n; int r; bool o; } nets[] = {
+        {"HomeNetwork", -48, false}, {"Neighbour-5G-2.4", -63, false},
+        {"CoffeeShop Guest", -74, true}, {"Printer-Setup", -85, false}};
+    for (int i = 0; i < 4; i++) {
+        strcpy(g.wset.nets[i].ssid, nets[i].n); g.wset.nets[i].rssi = nets[i].r; g.wset.nets[i].open = nets[i].o;
+    }
+    save("63_wifi_networks");
+    base(1); g.view = VIEW_INFO; g.wset.on = true; g.wset.row = WSET_ROW_PASS; g.wset.typing = WSET_ROW_PASS;
+    strcpy(g.wset.ssid, "HomeNetwork"); strcpy(g.wset.buf, "correct-h");
+    strcpy(s_info, "not set up: press GPIO0"); save("64_wifi_typing");
 
     /* --- dialogs and pop-ups --- */
     base(1); g.dirty = true; g.confirm = true; save("40_confirm_cancel");

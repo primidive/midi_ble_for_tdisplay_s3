@@ -1,6 +1,8 @@
 /*
- * Sequencer sync between boards over ESP-NOW (Wi-Fi, board to board, no router
- * needed beyond both boards being on the same Wi-Fi channel).
+ * Sequencer sync between boards over ESP-NOW (Wi-Fi radio, board to board, no
+ * router needed). Both boards must be on the same channel: a board on a
+ * network uses the network's channel, one without a network SYNC_CHANNEL
+ * (wifi.h). The radio is started for sync even without a network.
  *
  * The leader broadcasts a small packet at every sequencer step (and a
  * heartbeat while stopped); followers lock their own step timer to it.

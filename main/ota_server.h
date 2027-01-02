@@ -5,7 +5,8 @@
 /* Start the HTTP server:
  *   GET  /        - upload page
  *   POST /update  - raw firmware .bin in the request body
- *                   (header X-OTA-Password required if configured) */
+ *                   (header X-OTA-Password required if an OTA password is
+ *                   set: on the Wi-Fi setup screen, or in menuconfig) */
 void ota_server_start(void);
 
 /* True if the request carries the right X-OTA-Password header (or none is set) */

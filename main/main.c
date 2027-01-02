@@ -42,6 +42,12 @@ static void init_nvs(void)
     ESP_ERROR_CHECK(err);
 }
 
+static void on_wifi_started(void)
+{
+    ota_server_start();
+    app_sync_start();            /* sequencer sync with other boards (ESP-NOW) */
+}
+
 void app_main(void)
 {
     const esp_partition_t *running = esp_ota_get_running_partition();
@@ -73,11 +79,12 @@ void app_main(void)
     board_buttons_start(app_on_key);   /* GPIO0 = edit, GPIO14 = panic / hold to save */
     battery_start();
 
-    if (!wifi_start()) {
-        ui_set_info("not configured");
-    } else {
-        ota_server_start();
-        app_sync_start();        /* sequencer sync with other boards (ESP-NOW) */
+    /* Wi-Fi from the setup screen (INFO, then GPIO0) or user_secrets.h; the
+     * web server and ESP-NOW sync start with the radio, also if that is later */
+    if (!wifi_start(on_wifi_started)) {
+        if (app_state()->sync_mode != SYNC_OFF) {
+            wifi_radio_on();     /* sync was on: radio for ESP-NOW only */
+        }
     }
 
     bool connected = wifi_wait_connected(pdMS_TO_TICKS(WIFI_CONFIRM_TIMEOUT_MS));

@@ -9,6 +9,7 @@
 #include "display.h"
 #include "ui.h"
 #include "user_config.h"
+#include "wifi.h"
 
 #define C_BG        DISPLAY_RGB(0, 0, 0)
 #define C_TEXT      DISPLAY_RGB(0, 230, 0)        /* green, like the original */
@@ -381,7 +382,7 @@ static void render_info(const app_state_t *a)
     snprintf(buf, sizeof(buf), "Song      %s", a->preset.title);
     display_text(2, y, buf, 1, C_TEXT); y += dy;
     static const char *const ble_txt[] = {"waiting", "connecting", "connected"};
-    snprintf(buf, sizeof(buf), "BLE MIDI  \"%s\" %s", CONFIG_BLE_MIDI_NAME, ble_txt[a->ble]);
+    snprintf(buf, sizeof(buf), "BLE MIDI  \"%s\" %s", wifi_ble_name(), ble_txt[a->ble]);
     display_text(2, y, buf, 1, a->midi_connected ? C_BLE_ON : C_TEXT); y += dy;
     if (a->usb_midi) {
         snprintf(buf, sizeof(buf), "USB MIDI  %s", a->usb_connected ? "connected (in use)" : "on, not connected");
@@ -400,8 +401,9 @@ static void render_info(const app_state_t *a)
     snprintf(buf, sizeof(buf), "Wi-Fi     %s", s_snap.info);
     display_text(2, y, buf, 1, C_TEXT); y += dy;
     if (strncmp(s_snap.info, "IP ", 3) == 0) {          /* web preset editor at the board's mDNS name */
-        static const char url[] = CONFIG_DEVICE_HOSTNAME ".local/presets";
-        const int x0 = 2 + 10 * 8, avail = DISPLAY_W - x0 - 1, len = (int)sizeof(url) - 1;
+        char url[64];
+        snprintf(url, sizeof(url), "%s.local/presets", wifi_hostname());
+        const int x0 = 2 + 10 * 8, avail = DISPLAY_W - x0 - 1, len = (int)strlen(url);
         display_text(2, y, "Editor", 1, C_BLE_ON);
         if (len * 8 <= avail) {
             display_text(x0, y, url, 1, C_BLE_ON);
@@ -426,12 +428,113 @@ static void render_info(const app_state_t *a)
         "Move  Fn/Sym up/down  w/2 left/right",
         "Edit GPIO0  Fn/Sym +/-1  q/1 -/+10",
         "View Del Slot q/1 Notes a Panic GPIO14",
-        "Save: hold GPIO14 5 s   Seq play: Aa",
+        "Save: hold GPIO14 5s Play Aa Wi-Fi GPIO0",
         "Seq: w/2 past VEL/N1 E+q/1 BPM Sync Ent",
     };
     for (size_t i = 0; i < sizeof(help) / sizeof(help[0]); i++, y += dy) {
         display_text(2, y, help[i], 1, C_DIM);
     }
+}
+
+/* Wi-Fi setup screen (see wset_t in app.h) */
+static void render_wset(const app_state_t *a)
+{
+    const wset_t *w = &a->wset;
+    char buf[80];
+    const int x0 = 2, xv = 2 + 14 * 8, rh = 14;
+    int y = 24;
+
+    if (w->list) {                              /* network list */
+        display_text(x0, y, w->scanning ? "Scanning for networks..." : "Choose a network", 1, C_TITLE);
+        y += rh + 2;
+        if (!w->scanning) {
+            const int n = w->list_n + 1, vis = 7;
+            int first = w->list_sel - vis + 1;
+            first = first < 0 ? 0 : first;
+            for (int i = first; i < n && i < first + vis; i++, y += rh) {
+                const bool sel = i == w->list_sel;
+                if (i == w->list_n) {
+                    snprintf(buf, sizeof(buf), "(type a name)");
+                } else {
+                    const wifi_net_t *net = &w->nets[i];
+                    const int bars = net->rssi > -55 ? 4 : net->rssi > -67 ? 3 : net->rssi > -78 ? 2 : 1;
+                    snprintf(buf, sizeof(buf), "%-28.28s %.*s%s", net->ssid, bars, "||||",
+                             net->open ? " open" : "");
+                }
+                if (sel) {
+                    display_fill_rect(0, y - 3, DISPLAY_W, rh, C_NAV);
+                }
+                display_text(x0, y, buf, 1, sel ? C_WHITE : C_TEXT);
+            }
+        }
+        display_text(x0, DISPLAY_H - 10,
+                     DISPLAY_ARROW_UP "/" DISPLAY_ARROW_DOWN " Fn/Sym  Enter choose  Del back", 1, C_DIM);
+        return;
+    }
+
+    snprintf(buf, sizeof(buf), "Wi-Fi setup   %s.local", wifi_hostname());
+    display_text(x0, y, buf, 1, C_TITLE);
+    y += rh + 2;
+
+    static const char *const labels[WSET_ROWS] = {"Wi-Fi", "Network", "Password", "OTA password",
+                                                  "Connect", "Forget Wi-Fi"};
+    for (int r = 0; r < WSET_ROWS; r++, y += rh) {
+        const bool sel = r == w->row, typing = w->typing == r;
+        const char *src = typing ? w->buf : r == WSET_ROW_NET ? w->ssid
+                        : r == WSET_ROW_PASS ? w->pass : r == WSET_ROW_OTA ? w->ota : NULL;
+        uint16_t vc = C_TEXT;
+        buf[0] = 0;
+        if (r == WSET_ROW_WIFI) {
+            const bool on = wifi_enabled();
+            snprintf(buf, sizeof(buf), "%s", on ? "on" : "off (not searching)");
+            vc = on ? C_TEXT : C_WARN;
+        }
+        if (src) {
+            size_t len = strlen(src);
+            if (r == WSET_ROW_NET) {
+                snprintf(buf, sizeof(buf), "%s", len || typing ? src : "(none: press Enter)");
+                vc = len || typing ? C_TEXT : C_WARN;
+            } else if (len == 0 && !typing) {
+                snprintf(buf, sizeof(buf), "%s", r == WSET_ROW_OTA && !w->ota_changed &&
+                         !wifi_ota_password_saved() && wifi_ota_password()[0] ? "(built in)" : "(none)");
+                vc = C_DIM;
+            } else {                            /* passwords: * except the last one typed */
+                size_t show = len > 24 ? 24 : len, i = 0;
+                for (; i < show; i++) buf[i] = '*';
+                if (typing && len) buf[show - 1] = src[len - 1];
+                buf[show] = 0;
+            }
+            if (typing) {
+                strlcat(buf, "_", sizeof(buf));
+            }
+        }
+        if (sel) {
+            display_fill_rect(0, y - 3, DISPLAY_W, rh, typing ? C_EDIT : C_NAV);
+        }
+        display_text(x0, y, labels[r], 1, sel ? C_WHITE : C_DIM);
+        if (buf[0]) {
+            display_text(xv, y, buf, 1, sel ? C_WHITE : vc);
+        }
+        if (typing) {                           /* keyboard layer, right-hand side */
+            const char *layer = (w->sym_held || w->sym_once) ? "sym" : w->caps ? "ABC" : "abc";
+            display_text(DISPLAY_W - 3 * 8 - 2, y, layer, 1, C_WARN);
+        }
+    }
+
+    y += 4;
+    snprintf(buf, sizeof(buf), "Wi-Fi %s", s_snap.info);
+    display_text(x0, y, buf, 1, strncmp(s_snap.info, "IP ", 3) == 0 ? C_BLE_ON : C_TEXT);
+    y += 11;
+    if (w->note[0]) {
+        display_text(x0, y, w->note, 1, C_WARN);
+    } else if (s_snap.status[0]) {
+        display_text(x0, y, s_snap.status, 1, C_WARN);
+    }
+
+    display_text(x0, DISPLAY_H - 10,
+                 w->typing >= 0 ? "Del erase Enter OK GPIO0 cancel Aa Sym"
+                                : DISPLAY_ARROW_UP "/" DISPLAY_ARROW_DOWN " Fn/Sym  Enter select  Del back",
+                 1, C_DIM);
 }
 
 static void render_progress(void)
@@ -615,6 +718,8 @@ static void render(void)
     render_header(a);
     if (a->perf) {
         render_perf(a);
+    } else if (a->view == VIEW_INFO && a->wset.on) {
+        render_wset(a);
     } else if (a->view == VIEW_INFO) {
         render_info(a);
     } else {

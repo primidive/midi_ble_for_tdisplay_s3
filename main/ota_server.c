@@ -10,6 +10,7 @@
 #include "ota_server.h"
 #include "ui.h"
 #include "web_presets.h"
+#include "wifi.h"
 
 static const char *TAG = "ota";
 
@@ -53,7 +54,7 @@ static esp_err_t index_get(httpd_req_t *req)
 
 bool ota_server_password_ok(httpd_req_t *req)
 {
-    const char *expected = CONFIG_OTA_PASSWORD;
+    const char *expected = wifi_ota_password();   /* setup screen, else menuconfig */
     if (expected[0] == '\0') {
         return true; /* no password configured */
     }

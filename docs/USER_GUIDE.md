@@ -18,7 +18,7 @@ what the screen shows.
 9. [Bluetooth and USB MIDI](#9-bluetooth-and-usb-midi)
 10. [Syncing two boards](#10-syncing-two-boards)
 11. [Playing together](#11-playing-together)
-12. [Wi-Fi: updates and the web editor](#12-wi-fi-updates-and-the-web-editor)
+12. [Wi-Fi: setup, updates and the web editor](#12-wi-fi-setup-updates-and-the-web-editor)
 13. [Quick reference](#13-quick-reference)
 14. [Patch numbers with GeneralUser GS](#14-patch-numbers-with-generaluser-gs)
     ([drum sounds in each kit](#drum-sounds-in-each-kit))
@@ -375,13 +375,17 @@ Press **Del** to switch between the button table and the INFO screen:
 ![The INFO screen](images/30_info.png)
 
 It shows the firmware version, the song, the Bluetooth name and state, sync,
-the Wi-Fi address, the address of the [web editor](#12-wi-fi-updates-and-the-web-editor)
+the Wi-Fi address, the address of the [web editor](#12-wi-fi-setup-updates-and-the-web-editor)
 (for example `tdisplay-s3.local/presets`; type it into a browser on the same
 network. If your phone or browser can't open `.local` names, as on many
 Android phones, use the Wi-Fi line's IP address instead, e.g.
 `192.168.4.155/presets`) and the keyboard, followed by a short key summary. A problem
 (for example a slot file that couldn't be read, or Wi-Fi trouble) appears in
 yellow below the keyboard line.
+
+Press **E** on the INFO screen to open [Wi-Fi setup](#12-wi-fi-setup-updates-and-the-web-editor). Until a network
+is set up, the Wi-Fi line reads *not set up: press GPIO0*; with Wi-Fi
+switched off it reads *off*, with the sync channel if sync is on.
 
 The key summary uses the keyboard and board names: Fn/Sym = ↑/↓, w/2 = ←/→,
 q/1 = </>, a = #, Aa = ▶, GPIO0 = E and GPIO14 = W.
@@ -447,9 +451,15 @@ ROMpler (a sound module that plays sampled sounds, such as a rack unit). There a
 
 ## 10. Syncing two boards
 
-Two or more boards can play their sequencers in time over Wi-Fi. Both must be
-on the same Wi-Fi network. Press **Enter** on each board to choose **off →
+Two or more boards can play their sequencers in time over **ESP-NOW**, a
+direct radio link between the boards. No router is needed: switching sync on
+turns the radio on by itself. Press **Enter** on each board to choose **off →
 leader → follower** (remembered after a restart).
+
+The boards must be set up the same way: **all on the same Wi-Fi network, or
+all with none**. A board that loses its network, or has Wi-Fi switched off,
+stays on that network's channel, so boards set up at home still sync at a
+gig without the router.
 
 The **leader** shows an orange **L** and plays as normal:
 
@@ -459,15 +469,14 @@ A **follower** shows **F**: green while it hears the leader, yellow when it
 doesn't. It plays at the leader's tempo, locked to its beats, bars and
 repeats, and starts and stops with it:
 
-![Sync follower playing along](images/51_sync_follower.png)
-
-![Follower with no leader](images/52_sync_follower_no_leader.png)
+![Sync follower playing along](images/51_sync_follower.png) ![Follower with no leader](images/52_sync_follower_no_leader.png)
 
 - On a follower, **▶** leaves or rejoins the leader's playback, coming back
   in time.
 - Only the timing is shared. Each board keeps its own slot, sounds, steps,
   toggles and pitch, so two boards can play different parts of a song.
 - Use only one leader at a time.
+- **F stays yellow?** Check that all the boards are set up the same way.
 
 ---
 
@@ -485,9 +494,11 @@ other over **ESP-NOW**, a direct radio link between the boards.
 **Setting up**
 
 1. **Give every controller its own Bluetooth name**, e.g. "BLE MIDI P1" to
-   "BLE MIDI P4", so you can tell them apart when you connect. The name is
-   set when the firmware is built (`idf.py menuconfig` → *Bluetooth MIDI
-   name*).
+   "BLE MIDI P4", so you can tell them apart when you connect. Boards
+   installed from the browser already have different names: the end of
+   each board's address is added (e.g. "BLE MIDI A1B2"). When you build the
+   firmware yourself, the name is set with `idf.py menuconfig` → *Bluetooth
+   MIDI name*.
 2. **Give each player their own MIDI channel.** Set the **CH** column of the
    slot each person plays (player 1 on channel 1, player 2 on channel 2, and
    so on). Each controller sends its own patch (**PAT**) on its channel, so
@@ -521,13 +532,55 @@ other over **ESP-NOW**, a direct radio link between the boards.
 
 ---
 
-## 12. Wi-Fi: updates and the web editor
+## 12. Wi-Fi: setup, updates and the web editor
+
+### Setting up Wi-Fi
+
+Press **Del** for the [INFO screen](#8-the-info-screen), then **E**
+(GPIO0). The Wi-Fi setup screen opens:
+
+![The Wi-Fi setup screen](images/62_wifi_setup.png)
+
+**↑ / ↓** (Fn / Sym) move between the rows, **Enter** selects one, and
+**Del** (or **E**) goes back to INFO.
+
+| Row | What it does |
+|---|---|
+| Wi-Fi | **on** / **off**. Off stops the board joining or searching for a network (saves battery; sync still works). |
+| Network | **Enter** scans and lists the networks nearby, strongest first (**open** = no password). **(type a name)** at the end is for a hidden network. |
+| Password | The network's password. Choosing a network from the list takes you straight here. |
+| OTA password | Optional. If set, firmware updates must give this password. |
+| Connect | Saves everything and joins the network (also switches Wi-Fi on). |
+| Forget Wi-Fi | Removes the saved network and OTA password (press Enter twice). |
+
+**Typing** (the row turns red):
+
+- Each key types its letter. **Aa** switches capitals on / off.
+- **Sym** held, or tapped just before a key, types the symbol printed on
+  that key (e.g. Sym + q = `~`).
+- **Del** erases, **Enter** accepts, **E** cancels.
+- Passwords show as `*`, except the last character typed. The right-hand
+  corner shows **abc**, **ABC** or **sym**.
+
+![Choosing a network](images/63_wifi_networks.png) ![Typing a password](images/64_wifi_typing.png)
+
+After **Connect**, the Wi-Fi line shows *Joining …*, then the board's IP
+address. If it can't join, the line below says why (e.g. *wrong password?*)
+and it keeps trying until it joins or Wi-Fi is switched off.
+
+- **2.4 GHz** networks only; names and passwords are case-sensitive. The
+  settings stay through firmware updates (an erasing browser install clears
+  them).
+- Building the firmware yourself: a network set up on the board is used in
+  place of the one in `main/user_secrets.h`, and **Forget Wi-Fi** goes back
+  to the built-in one.
+
+### Updates and the web editor
 
 **Firmware updates** arrive over Wi-Fi. The screen shows the progress, and
-the board restarts by itself when it's done. If the new firmware can't
-connect to Wi-Fi, the board goes back to the previous version automatically.
-
-![Firmware update in progress](images/60_ota_progress.png)
+the board restarts by itself when it's done. If an OTA password is set, the
+update page asks for it. If the new firmware can't connect to Wi-Fi, the
+board goes back to the previous version automatically.
 
 **Editing slots in a browser:** open the *Editor* address shown on the
 [INFO screen](#8-the-info-screen) (for example `tdisplay-s3.local/presets`,
@@ -536,7 +589,7 @@ choose a slot, edit its text and press *Save to device*. No password is
 needed. The board loads the new version straight away. The file format is described in the
 [README](../README.md#presets).
 
-![The web editor with slot 3 (Wonderwall) loaded](images/61_web_editor.png)
+![Firmware update in progress](images/60_ota_progress.png) ![The web editor with slot 3 (Wonderwall) loaded](images/61_web_editor.png)
 
 ---
 
@@ -553,7 +606,7 @@ needed. The board loads the new version straight away. The file format is descri
 | **▶** (Aa) | Sequencer play / stop | Same | Same |
 | Enter | Sync off / leader / follower | Same | Same |
 | Del | Table ↔ INFO | Table ↔ INFO | – |
-| **E** (GPIO0) | Edit mode | Navigate mode | Edit pitch / tempo on / off |
+| **E** (GPIO0) | Edit mode (INFO: Wi-Fi setup) | Navigate mode | Edit pitch / tempo on / off |
 | **W** (GPIO14) | Panic | Panic | Panic |
 | **W** held 5 s | Save | Save | Save |
 

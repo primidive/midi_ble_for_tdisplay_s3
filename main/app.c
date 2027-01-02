@@ -16,7 +16,7 @@ static const char *TAG = "app";
 /* ---- Events from other tasks ---- */
 typedef enum { EVT_KEY, EVT_MIDI_STATUS, EVT_MSG_TIMEOUT, EVT_SLOT_FILE,
                EVT_SEQ_TICK, EVT_SEQ_GATE, EVT_USB_STATUS, EVT_SYNC_RX, EVT_SYNC_HB,
-               EVT_A_HOLD } evt_type_t;
+               EVT_A_HOLD, EVT_WIFI_SCAN } evt_type_t;
 typedef struct {
     evt_type_t type;
     uint8_t key;
@@ -604,6 +604,9 @@ static void set_sync_mode(sync_mode_t m)
     s_sync_err_n = 0;
     sync_set_low_latency(m == SYNC_FOLLOWER);
     presets_set_setting("sync", m);
+    if (m != SYNC_OFF) {
+        wifi_radio_on();                        /* ESP-NOW needs the radio, not a network */
+    }
     show_msg(m == SYNC_LEADER ? MSG_SYNC_LEADER : m == SYNC_FOLLOWER ? MSG_SYNC_FOLLOWER : MSG_SYNC_OFF);
 }
 
@@ -1051,8 +1054,276 @@ static void edit_value(int step)
     }
 }
 
+/* ---------------- Wi-Fi setup screen ---------------- */
+
+static void on_wifi_scan_done(void);
+
+/* Characters per key: normal, caps, Sym (as printed on the CardKB2) */
+static const char TYPE_MAP[CARDKB_NUM_KEYS][3] = {
+    [CARDKB_KEY_1] = {'1', '1', '!'}, [CARDKB_KEY_2] = {'2', '2', '@'},
+    [CARDKB_KEY_3] = {'3', '3', '#'}, [CARDKB_KEY_4] = {'4', '4', '$'},
+    [CARDKB_KEY_5] = {'5', '5', '%'}, [CARDKB_KEY_6] = {'6', '6', '^'},
+    [CARDKB_KEY_7] = {'7', '7', '&'}, [CARDKB_KEY_8] = {'8', '8', '*'},
+    [CARDKB_KEY_9] = {'9', '9', '('}, [CARDKB_KEY_0] = {'0', '0', ')'},
+    [CARDKB_KEY_Q] = {'q', 'Q', '~'}, [CARDKB_KEY_W] = {'w', 'W', '`'},
+    [CARDKB_KEY_E] = {'e', 'E', '?'}, [CARDKB_KEY_R] = {'r', 'R', '\\'},
+    [CARDKB_KEY_T] = {'t', 'T', '/'}, [CARDKB_KEY_Y] = {'y', 'Y', '|'},
+    [CARDKB_KEY_U] = {'u', 'U', '_'}, [CARDKB_KEY_I] = {'i', 'I', '-'},
+    [CARDKB_KEY_O] = {'o', 'O', '+'}, [CARDKB_KEY_P] = {'p', 'P', '='},
+    [CARDKB_KEY_A] = {'a', 'A', '{'}, [CARDKB_KEY_S] = {'s', 'S', '}'},
+    [CARDKB_KEY_D] = {'d', 'D', '^'}, [CARDKB_KEY_F] = {'f', 'F', '['},
+    [CARDKB_KEY_G] = {'g', 'G', ']'}, [CARDKB_KEY_H] = {'h', 'H', '"'},
+    [CARDKB_KEY_J] = {'j', 'J', '\''}, [CARDKB_KEY_K] = {'k', 'K', ';'},
+    [CARDKB_KEY_L] = {'l', 'L', ':'},
+    [CARDKB_KEY_Z] = {'z', 'Z', 'z'}, [CARDKB_KEY_X] = {'x', 'X', 'x'},
+    [CARDKB_KEY_C] = {'c', 'C', 'c'}, [CARDKB_KEY_V] = {'v', 'V', '<'},
+    [CARDKB_KEY_B] = {'b', 'B', '>'}, [CARDKB_KEY_N] = {'n', 'N', ','},
+    [CARDKB_KEY_M] = {'m', 'M', '.'}, [CARDKB_KEY_SPACE] = {' ', ' ', ' '},
+};
+
+static void wset_open(void)
+{
+    wset_t *w = &s.wset;
+    memset(w, 0, sizeof(*w));
+    w->on = true;
+    w->typing = -1;
+    strlcpy(w->ssid, wifi_ssid(), sizeof(w->ssid));
+    strlcpy(w->pass, wifi_password(), sizeof(w->pass));
+    if (wifi_ota_password_saved()) {
+        strlcpy(w->ota, wifi_ota_password(), sizeof(w->ota));
+    }
+    w->row = w->ssid[0] ? WSET_ROW_CONNECT : WSET_ROW_NET;
+}
+
+static void wset_start_typing(int row, const char *text)
+{
+    wset_t *w = &s.wset;
+    w->typing = row;
+    strlcpy(w->buf, text, sizeof(w->buf));
+    w->sym_held = w->sym_used = w->sym_once = false;
+    w->note[0] = 0;
+}
+
+static int wset_max_len(int row)
+{
+    return row == WSET_ROW_NET ? 32 : row == WSET_ROW_PASS ? 63 : 32;
+}
+
+static void wset_finish_typing(void)
+{
+    wset_t *w = &s.wset;
+    const int row = w->typing;
+    w->typing = -1;
+    if (row == WSET_ROW_NET) {
+        if (strcmp(w->ssid, w->buf) != 0) {
+            strlcpy(w->ssid, w->buf, sizeof(w->ssid));
+            w->pass[0] = 0;                     /* new network: type its password */
+            w->row = WSET_ROW_PASS;
+            wset_start_typing(WSET_ROW_PASS, "");
+        }
+    } else if (row == WSET_ROW_PASS) {
+        strlcpy(w->pass, w->buf, sizeof(w->pass));
+        if (w->pass[0] && strlen(w->pass) < 8) {
+            strlcpy(w->note, "Passwords have at least 8 characters", sizeof(w->note));
+        }
+        w->row = WSET_ROW_CONNECT;
+    } else if (row == WSET_ROW_OTA) {
+        strlcpy(w->ota, w->buf, sizeof(w->ota));
+        w->ota_changed = true;
+        w->row = WSET_ROW_CONNECT;
+    }
+}
+
+/* A key while typing */
+static void wset_type_key(uint8_t key, cardkb_event_t ev)
+{
+    wset_t *w = &s.wset;
+    if (key == CARDKB_KEY_SYM) {                /* held: symbols; tapped: next key a symbol */
+        if (ev == CARDKB_PRESS) {
+            w->sym_held = true;
+            w->sym_used = false;
+        } else if (ev == CARDKB_RELEASE) {
+            if (w->sym_held && !w->sym_used) {
+                w->sym_once = !w->sym_once;
+            }
+            w->sym_held = false;
+        }
+        return;
+    }
+    if (ev != CARDKB_PRESS) {
+        return;
+    }
+    size_t len = strlen(w->buf);
+    switch (key) {
+    case CARDKB_KEY_AA:
+        w->caps = !w->caps;
+        return;
+    case CARDKB_KEY_DEL:
+        if (len) w->buf[len - 1] = 0;
+        return;
+    case CARDKB_KEY_ENTER:
+        wset_finish_typing();
+        return;
+    case APP_KEY_GPIO0:                         /* cancel */
+        w->typing = -1;
+        return;
+    default:
+        break;
+    }
+    if (key >= CARDKB_NUM_KEYS) {
+        return;
+    }
+    const bool sym = w->sym_held || w->sym_once;
+    const char c = TYPE_MAP[key][sym ? 2 : w->caps ? 1 : 0];
+    if (c && (int)len < wset_max_len(w->typing)) {
+        w->buf[len] = c;
+        w->buf[len + 1] = 0;
+    }
+    if (w->sym_held) {
+        w->sym_used = true;
+    }
+    w->sym_once = false;
+}
+
+static void wset_connect(void)
+{
+    wset_t *w = &s.wset;
+    if (!w->ssid[0]) {
+        strlcpy(w->note, "Choose a network first", sizeof(w->note));
+        w->row = WSET_ROW_NET;
+        return;
+    }
+    if (w->ota_changed) {
+        wifi_set_ota_password(w->ota);
+        w->ota_changed = false;
+    }
+    wifi_set_network(w->ssid, w->pass);         /* saves and (re)joins */
+    snprintf(w->note, sizeof(w->note), "Saved. Joining %.24s", w->ssid);
+}
+
+/* A key on the menu or the network list */
+static void wset_menu_key(uint8_t key)
+{
+    wset_t *w = &s.wset;
+    if (w->list) {
+        switch (key) {
+        case CARDKB_KEY_FN:
+        case CARDKB_KEY_SYM:
+            if (!w->scanning) {
+                const int n = w->list_n + 1;    /* + "type a name" */
+                w->list_sel = (w->list_sel + (key == CARDKB_KEY_FN ? n - 1 : 1)) % n;
+            }
+            break;
+        case CARDKB_KEY_ENTER:
+            if (w->scanning) break;
+            w->list = false;
+            if (w->list_sel == w->list_n) {     /* hidden network: type its name */
+                wset_start_typing(WSET_ROW_NET, "");
+            } else {
+                const wifi_net_t *n = &w->nets[w->list_sel];
+                if (strcmp(n->ssid, w->ssid) != 0) {
+                    strlcpy(w->ssid, n->ssid, sizeof(w->ssid));
+                    w->pass[0] = 0;
+                }
+                if (n->open) {
+                    w->pass[0] = 0;
+                    w->row = WSET_ROW_CONNECT;
+                } else {
+                    w->row = WSET_ROW_PASS;
+                    wset_start_typing(WSET_ROW_PASS, w->pass);
+                }
+            }
+            break;
+        case CARDKB_KEY_DEL:
+        case APP_KEY_GPIO0:
+            w->list = false;
+            break;
+        }
+        return;
+    }
+
+    if (w->confirm_forget && key != CARDKB_KEY_ENTER) {
+        w->confirm_forget = false;              /* any other key: don't forget */
+        w->note[0] = 0;
+    }
+    switch (key) {
+    case CARDKB_KEY_FN:
+    case CARDKB_KEY_SYM:
+        w->row = (w->row + (key == CARDKB_KEY_FN ? WSET_ROWS - 1 : 1)) % WSET_ROWS;
+        break;
+    case CARDKB_KEY_ENTER:
+        switch (w->row) {
+        case WSET_ROW_WIFI:
+            wifi_set_enabled(!wifi_enabled());
+            strlcpy(w->note, wifi_enabled() ? (w->ssid[0] ? "Wi-Fi on" : "Wi-Fi on: choose a network")
+                                            : "Wi-Fi off: not searching", sizeof(w->note));
+            break;
+        case WSET_ROW_NET:
+            w->note[0] = 0;
+            w->list = true;
+            w->list_n = 0;
+            w->list_sel = 0;
+            w->scanning = wifi_scan_start(on_wifi_scan_done);
+            if (!w->scanning) {
+                strlcpy(w->note, "Scan failed: try again", sizeof(w->note));
+            }
+            break;
+        case WSET_ROW_PASS:
+            wset_start_typing(WSET_ROW_PASS, w->pass);
+            break;
+        case WSET_ROW_OTA:
+            wset_start_typing(WSET_ROW_OTA, w->ota);
+            break;
+        case WSET_ROW_CONNECT:
+            wset_connect();
+            break;
+        case WSET_ROW_FORGET:
+            if (!w->confirm_forget) {
+                w->confirm_forget = true;
+                strlcpy(w->note, "Press Enter again to forget", sizeof(w->note));
+            } else {
+                wifi_forget();
+                wset_open();                    /* show what is left (built-in or none) */
+                s.wset.row = WSET_ROW_FORGET;
+                strlcpy(s.wset.note, "Forgotten", sizeof(s.wset.note));
+            }
+            break;
+        }
+        break;
+    case CARDKB_KEY_DEL:
+    case APP_KEY_GPIO0:
+        w->on = false;                          /* back to INFO */
+        break;
+    }
+}
+
+/* Returns false for keys that should still work as usual (panic, releases
+ * of play buttons held before the screen opened). */
+static bool wset_key(uint8_t key, cardkb_event_t ev)
+{
+    if (key == APP_KEY_GPIO14 || key == APP_KEY_GPIO14_HOLD) {
+        return false;
+    }
+    if (ev == CARDKB_RELEASE) {
+        for (int b = 0; b < NUM_BUTTONS; b++) {
+            if (PLAY_KEYS[b] == key && (s.held & (1u << b))) {
+                return false;
+            }
+        }
+    }
+    if (s.wset.typing >= 0) {
+        wset_type_key(key, ev);
+    } else if (ev == CARDKB_PRESS) {
+        wset_menu_key(key);
+    }
+    return true;
+}
+
 static void handle_key(uint8_t key, cardkb_event_t ev)
 {
+    if (s.wset.on && wset_key(key, ev)) {
+        return;
+    }
     for (int b = 0; b < NUM_BUTTONS; b++) {
         if (PLAY_KEYS[b] == key) {
             if (ev == CARDKB_PRESS) {
@@ -1124,6 +1395,11 @@ static void handle_key(uint8_t key, cardkb_event_t ev)
     }
     if (key == CARDKB_KEY_ENTER) {                      /* sync: off -> leader -> follower */
         if (!repeat) set_sync_mode((s.sync_mode + 1) % SYNC_MODE_COUNT);
+        return;
+    }
+    if (key == APP_KEY_GPIO0 && s.view == VIEW_INFO && !s.perf) {
+        if (!repeat) wset_open();               /* INFO: Wi-Fi setup screen (also with
+                                                   the sequencer screen behind it) */
         return;
     }
     if (s.perf) {
@@ -1266,6 +1542,10 @@ static void app_task(void *arg)
                     perf_rebase();
                 }
             }
+        } else if (e.type == EVT_WIFI_SCAN) {
+            s.wset.scanning = false;
+            s.wset.list_n = wifi_scan_results(s.wset.nets, WSET_LIST_MAX);
+            s.wset.list_sel = 0;
         } else if (e.type == EVT_A_HOLD) {
             if (s_a_down && !s_a_long) {        /* A still held after 1 s */
                 s_a_long = true;
@@ -1385,6 +1665,12 @@ void app_sync_start(void)
     }
 }
 
+static void on_wifi_scan_done(void)
+{
+    app_evt_t e = {.type = EVT_WIFI_SCAN};
+    xQueueSend(s_queue, &e, 0);
+}
+
 static void on_a_timer(void *arg)
 {
     app_evt_t e = {.type = EVT_A_HOLD};
@@ -1442,7 +1728,7 @@ void app_start(bool usb_midi)
     s.sync_joined = true;
     s.sync_bpm = s.preset.bpm;
     if (usb_midi) {
-        s.usb_midi = usb_midi_start(CONFIG_BLE_MIDI_NAME, on_usb_status);
+        s.usb_midi = usb_midi_start(wifi_ble_name(), on_usb_status);
         if (s.usb_midi) {
             show_msg(MSG_USB_MIDI);
         }
@@ -1452,5 +1738,5 @@ void app_start(bool usb_midi)
 
     presets_set_changed_cb(on_slot_file_changed);
     xTaskCreate(app_task, "app", 4096, NULL, 7, NULL);
-    ble_midi_init(CONFIG_BLE_MIDI_NAME, on_midi_status);
+    ble_midi_init(wifi_ble_name(), on_midi_status);
 }

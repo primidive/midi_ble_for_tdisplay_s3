@@ -67,6 +67,7 @@
 #include "cardkb.h"
 #include "presets.h"
 #include "ble_midi.h"
+#include "wifi.h"
 
 /* Key IDs for the T-Display's own buttons (above the CardKB2 range) */
 #define APP_KEY_GPIO0       100     /* board button GPIO0:  edit mode on/off */
@@ -88,6 +89,33 @@ typedef enum { BLE_MSG_NONE, BLE_MSG_CONNECTING, BLE_MSG_CONNECTED, BLE_MSG_DISC
 /* Sequencer sync between boards (S key) */
 typedef enum { SYNC_OFF, SYNC_LEADER, SYNC_FOLLOWER, SYNC_MODE_COUNT } sync_mode_t;
 #define BLE_MSG_SHOW_MS 2000
+
+/* Wi-Fi setup screen: reached from INFO with GPIO0.
+ *   Rows: Wi-Fi on / off (Enter switches; off = no network searching, the
+ *   radio only for sync), network (Enter: scan and pick one, or type a
+ *   hidden network's name), password, OTA password, Connect, Forget Wi-Fi.
+ *   Fn / Sym = up / down, Enter = select, Del or GPIO0 = back to INFO.
+ *   Typing: each key types its letter; Aa = caps lock; Sym held (or tapped
+ *   before the key) = the symbol printed on the key; Del = erase;
+ *   Enter = OK; GPIO0 = cancel. */
+typedef enum { WSET_ROW_WIFI, WSET_ROW_NET, WSET_ROW_PASS, WSET_ROW_OTA, WSET_ROW_CONNECT, WSET_ROW_FORGET,
+               WSET_ROWS } wset_row_t;
+#define WSET_LIST_MAX 12
+typedef struct {
+    bool on;                     /* screen shown */
+    int row;                     /* selected row */
+    int typing;                  /* row being typed (-1 = none); WSET_ROW_NET = hidden name */
+    char buf[65];                /* text being typed */
+    bool caps, sym_held, sym_used, sym_once;
+    bool list;                   /* network list shown */
+    bool scanning;
+    int list_sel, list_n;        /* list_sel == list_n: "type a name" */
+    wifi_net_t nets[WSET_LIST_MAX];
+    char ssid[33], pass[65], ota[65];
+    bool ota_changed;            /* OTA password typed (saved on Connect) */
+    bool confirm_forget;         /* Enter again to forget */
+    char note[41];               /* result / hint line */
+} wset_t;
 
 /* TABLE: all 7 columns per button (notes 1-4, patch, channel, velocity) */
 typedef enum { VIEW_TABLE, VIEW_INFO, VIEW_COUNT } view_t;
@@ -126,6 +154,7 @@ typedef struct {
     int sync_bpm;                /* follower: the leader's tempo */
     bool usb_midi;               /* USB port switched to USB MIDI at start-up */
     bool usb_connected;          /* ... and a computer is connected: MIDI goes over USB */
+    wset_t wset;                 /* Wi-Fi setup screen (INFO, then GPIO0) */
 } app_state_t;
 
 #define SEQ_COL_MODE NUM_STEPS        /* A/H/T/O mode column */

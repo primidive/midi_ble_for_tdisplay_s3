@@ -1,6 +1,6 @@
 menu "Device network settings"
-    # Wi-Fi SSID/password come from the WIFI_SSID / WIFI_PASSWORD environment
-    # variables. Per-board settings (Bluetooth name, hostname, CardKB2 pins)
+    # The Wi-Fi network comes from the board's Wi-Fi setup screen or from
+    # user_config.h / user_secrets.h. Per-board settings (Bluetooth name, hostname, CardKB2 pins)
     # live in each board's sdkconfig file (sdkconfig, sdkconfig.dev1, ...).
 
 
@@ -10,7 +10,8 @@ menu "Device network settings"
         help
             If set, firmware uploads must include this value in the
             X-OTA-Password HTTP header. Leave empty to allow anyone on
-            your network to upload firmware (not recommended).
+            your network to upload firmware (not recommended). An OTA
+            password saved on the board's Wi-Fi setup screen replaces it.
 
     config BLE_MIDI_NAME
         string "Bluetooth MIDI name"
@@ -25,6 +26,15 @@ menu "Device network settings"
         help
             Network name. The device answers to <name>.local (mDNS), so
             ./ota.sh and the web page work without knowing its IP address.
+
+    config DEVICE_NAME_MAC_SUFFIX
+        bool "Add the end of the MAC address to the names"
+        default n
+        help
+            Adds the last 4 hex digits of the board's MAC address to the
+            Bluetooth name ("BLE MIDI A1B2") and hostname
+            ("tdisplay-s3-a1b2"), so boards running the same firmware
+            file get different names. Used by the browser-install build.
 
 endmenu
 

@@ -1,11 +1,14 @@
 #!/bin/zsh
-# Build the Wi-Fi-free firmware for the browser installer (docs/install/).
+# Build the firmware for the browser installer (docs/install/).
 #
 # The project is copied to a temporary folder WITHOUT main/user_secrets.h, and
 # the OTA password, Bluetooth name and hostname are set to blank / generic
-# values, so the published binary holds no private details. Wi-Fi and ESP-NOW
-# never start in this build (no network name). Hardware settings come from
-# sdkconfig.dev1 (or the file given as the first argument).
+# values, so the published binary holds no private details. The names get the
+# end of each board's MAC address added (BLE MIDI A1B2, tdisplay-s3-a1b2).
+# There is no built-in Wi-Fi network: users set one up on the board (INFO
+# screen, then GPIO0), which also starts the web editor, OTA and ESP-NOW.
+# Hardware settings come from sdkconfig.dev1 (or the file given as the first
+# argument).
 #
 # Each version gets its own folder docs/install/firmware/v<version>/ (binary +
 # manifest); older versions are kept so the install page can offer them.
@@ -28,7 +31,9 @@ rm -f $TMP/main/user_secrets.h
 sed -E -e 's/^CONFIG_OTA_PASSWORD=.*/CONFIG_OTA_PASSWORD=""/' \
        -e 's/^CONFIG_BLE_MIDI_NAME=.*/CONFIG_BLE_MIDI_NAME="BLE MIDI"/' \
        -e 's/^CONFIG_DEVICE_HOSTNAME=.*/CONFIG_DEVICE_HOSTNAME="tdisplay-s3"/' \
+       -e '/CONFIG_DEVICE_NAME_MAC_SUFFIX/d' \
        $SRC_CFG > $TMP/sdkconfig
+echo 'CONFIG_DEVICE_NAME_MAC_SUFFIX=y' >> $TMP/sdkconfig
 
 command -v idf.py >/dev/null || { echo 'run ESP-IDF export.sh first (idf.py not found)'; exit 1; }
 (cd $TMP && idf.py build >$TMP/build.log 2>&1) || { tail -30 $TMP/build.log; exit 1; }
