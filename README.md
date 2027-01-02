@@ -35,10 +35,11 @@ pictures of every screen.
 - **32-step sequencer** (2 bars) per slot: steps that play on chosen repeats of an
   8-bar loop, auto-play, hold-to-play or press-to-toggle per button, gate length, drum notes on
   channel 10, sequencer velocity and a tempo for each song
-- **Sync two boards' sequencers** over Wi-Fi (ESP-NOW): one leads, the others follow
+- **Sync two boards' sequencers** board to board (ESP-NOW, no router needed): one leads, the others follow
 - **Performance mode**: no editing except the pitch and tempo: transpose the whole slot or change the tempo (E, then the arrow keys)
 - **Edit on the device** (values change in RAM; save to flash when you're happy)
   or **in a browser** at `http://tdisplay-s3.local/presets`
+- **Wi-Fi setup on the board** with the keyboard: scan, pick a network, type the password
 - **Wi-Fi firmware updates** (OTA) with automatic rollback if an update fails
 - Battery level indicator with a charging estimate
 
@@ -74,14 +75,17 @@ with and without a battery. Prices as of January 1, 2027.
 
 **No tools? Install from your browser:** open the
 **[web installer](https://primidive.github.io/midi_ble_for_tdisplay_s3/install/)** in Chrome or Edge,
-plug in the board and press *Install*. That version has Wi-Fi turned off (no Wi-Fi updates, web
-editor or board-to-board sync); build it yourself as below to use Wi-Fi.
-`tools/webflash/build.sh` rebuilds the installer's firmware.
+plug in the board and press *Install*. Then set up Wi-Fi on the board itself (INFO screen, then
+**E**: choose the network and type the password) for updates over Wi-Fi and the web editor; sync
+between boards works with or without it. Build it yourself as below to choose your own names or
+build in your network. `tools/webflash/build.sh` rebuilds the installer's firmware.
 
 Requires [ESP-IDF](https://docs.espressif.com/projects/esp-idf/) **v6.1** (target `esp32s3`).
 
-1. **Wi-Fi details**: type your network name and password into
-   `main/user_config.h` (2.4 GHz networks only; names are case-sensitive):
+1. **Wi-Fi details** (optional: a network can also be set up on the board,
+   INFO screen then **E**, and that one takes priority): type your network
+   name and password into `main/user_config.h` (2.4 GHz networks only; names
+   are case-sensitive):
 
    ```c
    #define USER_WIFI_SSID      "YourNetwork"
@@ -321,8 +325,8 @@ times the step plays, one bit per time: 8 = 1st, 4 = 2nd, 2 = 3rd, 1 = 4th.
 
 ### Syncing two boards
 
-Two (or more) boards can play their sequencers in time over Wi-Fi (ESP-NOW,
-board to board). Press **Enter** to cycle **Sync off → Leader → Follower** on each
+Two (or more) boards can play their sequencers in time over ESP-NOW (Wi-Fi
+radio, board to board, no router needed). Press **Enter** to cycle **Sync off → Leader → Follower** on each
 board (remembered across restarts):
 
 - **Leader** (green `L` in the header): runs as normal and broadcasts its position
@@ -333,9 +337,12 @@ board (remembered across restarts):
 - On a follower, **▶** (caps) joins or leaves the leader's playback (it comes back
   in time); **W** (GPIO14) stops it until ▶ is pressed again. With no leader
   around, a follower works on its own.
-- Both boards must be on the same Wi-Fi network (or at least the same
-  channel). A follower keeps its Wi-Fi radio awake for timely messages, which
-  uses a little more battery.
+- The boards must be set up the same way: all on the same Wi-Fi network, or
+  all with none. A board that isn't on a network waits on its network's last
+  channel (channel 1 if it never joined one), so boards set up at home still
+  sync without the router. Switching sync on turns the radio on by itself. A
+  follower keeps its radio awake for timely messages, which uses a little
+  more battery.
 
 ### Playing together
 

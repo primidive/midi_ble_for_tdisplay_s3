@@ -1,6 +1,6 @@
 {
-  "name": "BLE MIDI controller (no Wi-Fi)",
-  "version": "1.15.15",
+  "name": "BLE MIDI controller",
+  "version": "1.16.0",
   "new_install_prompt_erase": true,
   "new_install_improv_wait_time": 0,
   "builds": [
@@ -8,8 +8,20 @@
       "chipFamily": "ESP32-S3",
       "parts": [
         {
-          "path": "firmware/v1.15.15/midi_controller_nowifi_v1.15.15.bin",
+          "path": "firmware/v1.16.0/bootloader.bin",
           "offset": 0
+        },
+        {
+          "path": "firmware/v1.16.0/partition-table.bin",
+          "offset": 32768
+        },
+        {
+          "path": "firmware/v1.16.0/ota_data_initial.bin",
+          "offset": 61440
+        },
+        {
+          "path": "firmware/v1.16.0/midi_controller_v1.16.0.bin",
+          "offset": 131072
         }
       ]
     }

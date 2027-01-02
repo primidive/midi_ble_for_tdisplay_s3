@@ -62,21 +62,38 @@
   <li>Leave <b>Firmware version</b> on the latest, unless you need an older one.</li>
   <li>Press <b>Install</b> above and choose the board in the list (usually
     <i>USB JTAG/serial debug unit</i>), then press <b>Connect</b>.</li>
-  <li>Choose <b>Install BLE MIDI controller (no Wi-Fi)</b>. When asked <i>Erase device?</i>, leave the box
-    <b>unticked</b> to keep the board's saved slots (tick it only for a completely fresh start).</li>
+  <li>Choose <b>Install BLE MIDI controller</b>. When asked <i>Erase device?</i>, leave the box
+    <b>unticked</b> to keep the board's saved slots and Wi-Fi settings (tick it only for a completely
+    fresh start).</li>
   <li>Wait for it to finish (about a minute), then unplug the board and plug it back in.</li>
 </ol>
 <p><b>Board not in the list?</b> Unplug it, hold the <b>BOOT</b> button (labelled BOOT or IO0), plug it
   in, let go of the button and press Install again. After installing, press the reset button (<b>RST</b>) or re-plug it.</p>
 
+<h2>Setting up Wi-Fi</h2>
+<p>Everything works without Wi-Fi: Bluetooth MIDI, USB MIDI, the keyboard, the sequencer and
+  sequencer sync between boards. Wi-Fi adds updates without a cable and the web slot editor.
+  To set it up on the board:</p>
+<ol>
+  <li>Press <b>Del</b> for the INFO screen, then the <b>E</b> button (GPIO0).</li>
+  <li>Select <b>Network</b>, press <b>Enter</b> and choose your network (2.4 GHz only).</li>
+  <li>Type the password (<b>Aa</b> = capitals, <b>Sym</b> = the symbol printed on a key), press
+    <b>Enter</b>, then choose <b>Connect</b>.</li>
+</ol>
+<p>The INFO screen then shows the board's IP address and its web editor address. The
+  <a href="https://github.com/primidive/midi_ble_for_tdisplay_s3/blob/main/docs/USER_GUIDE.md#12-wi-fi-setup-updates-and-the-web-editor">user guide</a>
+  has the details, including an optional password for updates.</p>
+
 <h2>About this version</h2>
 <ul>
-  <li>Bluetooth MIDI, USB MIDI, the keyboard, the sequencer, saved slots and the battery indicator all
-    work as usual. The Bluetooth name is <b>BLE MIDI</b>.</li>
-  <li><b>Wi-Fi is off</b> in this version: no Wi-Fi updates, no web slot editor and no sequencer sync
-    between boards. Updates are done again from this page.</li>
+  <li>Each board gets its own names from the end of its address, e.g. Bluetooth <b>BLE MIDI A1B2</b> and
+    <code>tdisplay-s3-a1b2.local</code>, so several boards can be told apart.</li>
   <li>New boards start with the 32 factory slots.</li>
-  <li>For Wi-Fi, build the firmware yourself with your own network details: see the
+  <li>Later versions can be installed from this page, or over Wi-Fi on the board's own update page
+    (its address, in a browser) with the <code>.bin</code> file attached to each
+    <a href="https://github.com/primidive/midi_ble_for_tdisplay_s3/releases">release</a>.</li>
+  <li>Version 1.15.15 in the list is the older version without Wi-Fi.</li>
+  <li>To choose your own names or build in a network, build the firmware yourself: see the
     <a href="https://github.com/primidive/midi_ble_for_tdisplay_s3#building-and-flashing">README</a>.</li>
 </ul>
 
@@ -94,7 +111,9 @@
   function show() {
     const o = sel.options[sel.selectedIndex];
     btn.setAttribute('manifest', o.value);
-    ver.textContent = 'Firmware v' + o.dataset.version + ' · no Wi-Fi';
+    const old = o.dataset.version.split('.').map(Number);
+    const noWifi = old[0] === 1 && old[1] < 16;          // before 1.16: no Wi-Fi
+    ver.textContent = 'Firmware v' + o.dataset.version + (noWifi ? ' · no Wi-Fi' : '');
   }
   fetch('versions.json', {cache: 'no-cache'}).then(r => r.json()).then(list => {
     sel.innerHTML = '';
@@ -107,7 +126,7 @@
     });
     sel.addEventListener('change', show);
     show();
-  }).catch(() => { ver.textContent = 'Firmware: latest · no Wi-Fi'; });
+  }).catch(() => { ver.textContent = 'Firmware: latest'; });
 </script>
 </body>
 </html>
