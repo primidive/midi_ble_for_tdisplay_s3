@@ -536,6 +536,8 @@ choose a slot, edit its text and press *Save to device*. No password is
 needed. The board loads the new version straight away. The file format is described in the
 [README](../README.md#presets).
 
+![The web editor with slot 3 (Wonderwall) loaded](images/61_web_editor.png)
+
 ---
 
 ## 13. Quick reference
