@@ -22,7 +22,6 @@
 #define C_BLE_ON    DISPLAY_RGB(0, 200, 255)
 #define C_BLE_OFF   DISPLAY_RGB(60, 60, 60)
 #define C_WARN      DISPLAY_RGB(255, 210, 80)
-#define C_ORANGE    DISPLAY_RGB(255, 130, 0)      /* sync leader (L) */
 #define C_SEQ_OFF   DISPLAY_RGB(255, 100, 100)    /* sequencer mode O (off) */
 
 #define LINE_LEN    41
@@ -173,7 +172,7 @@ static void render_header(const app_state_t *a)
     int tx0 = 76;
     if (a->sync_mode != SYNC_OFF) {                  /* sync: L = leader, F = follower */
         const bool f = a->sync_mode == SYNC_FOLLOWER;
-        uint16_t c = !f ? C_ORANGE : a->sync_leader ? C_TEXT : C_WARN;  /* F: green = leader heard */
+        uint16_t c = (!f || a->sync_leader) ? C_TEXT : C_WARN;  /* green; F yellow = no leader heard */
         display_text_ex(tx0, 1, f ? "F" : "L", TW_NUM, TW_DEN, 2, c);
         tx0 += 2 * TCHAR_W + 2;                      /* the letter and a space */
     }

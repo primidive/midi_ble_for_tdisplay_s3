@@ -42,7 +42,7 @@
 <rect x="250.5" y="194.0" width="12.5" height="10" rx="2" fill="#e5432c"/>
 <text x="235" y="232" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">Player 1</text>
 <text x="235" y="248" text-anchor="middle" font-size="12" font-weight="normal" fill="#555">"BLE MIDI P1" · channel 1</text>
-<circle cx="280" cy="104" r="12" fill="#e67e22"/>
+<circle cx="280" cy="104" r="12" fill="#27ae60"/>
 <text x="280" y="109" text-anchor="middle" font-size="14" font-weight="bold" fill="#fff">L</text>
 <rect x="199.0" y="287" width="72" height="112" rx="8" fill="#1d1d1d"/>
 <circle cx="210.52" cy="294.84" r="4.2" fill="#2c2c2c" stroke="#9a9a9a" stroke-width="1.2"/>

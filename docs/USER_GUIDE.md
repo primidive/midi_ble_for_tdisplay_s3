@@ -132,7 +132,7 @@ From left to right:
 |---|---|
 | **S01** | Slot number (1–32). A small yellow **\*** after it means unsaved changes |
 | **Square** | Bluetooth: grey = waiting, yellow = connecting, light blue = connected. A **U** in it = USB MIDI (green square: a computer is connected over USB) |
-| **L / F** | Sync leader (orange **L**) or follower (**F**), only when sync is on |
+| **L / F** | Sync leader (green **L**) or follower (**F**), only when sync is on |
 | **▶** | Green triangle: the sequencer is playing |
 | **Title** | The song title (on the sequencer screen and in performance mode: tempo and repeat, e.g. `236BPM 3/4`) |
 | **NAV / EDIT / PERF** | Navigate mode, edit mode (red), performance mode (yellow; red while editing the pitch / tempo) |
@@ -458,7 +458,7 @@ all with none**. A board that loses its network, or has Wi-Fi switched off,
 stays on that network's channel, so boards set up at home still sync at a
 gig without the router.
 
-The **leader** shows an orange **L** and plays as normal:
+The **leader** shows a green **L** and plays as normal:
 
 ![Sync leader](images/50_sync_leader.png)
 
@@ -504,7 +504,7 @@ other over **ESP-NOW**, a direct radio link between the boards.
 3. **Connect each controller from inside the synth app** (or the receiver),
    one at a time. Each shows light blue when it's connected.
 4. **Keep the sequencers in time (optional):** press **Enter** on one board
-   until it shows an orange **L** (leader) and on the others until they show
+   until it shows a green **L** (leader) and on the others until they show
    **F** (followers). See [Syncing two boards](#10-syncing-two-boards).
 
 - Notes always travel over Bluetooth. ESP-NOW carries only the timing

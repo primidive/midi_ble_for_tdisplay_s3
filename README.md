@@ -325,7 +325,7 @@ Two (or more) boards can play their sequencers in time over Wi-Fi (ESP-NOW,
 board to board). Press **Enter** to cycle **Sync off → Leader → Follower** on each
 board (remembered across restarts):
 
-- **Leader** (orange `L` in the header): runs as normal and broadcasts its position
+- **Leader** (green `L` in the header): runs as normal and broadcasts its position
   and tempo on every step.
 - **Follower** (`F`, green while it hears a leader, yellow when not): plays
   at the leader's tempo, locked to its steps, bars and 1–4 repeat count. When
