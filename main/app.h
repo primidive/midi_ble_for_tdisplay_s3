@@ -114,6 +114,7 @@ typedef struct {
     char ssid[33], pass[65], ota[65];
     bool ota_changed;            /* OTA password typed (saved on Connect) */
     bool confirm_forget;         /* Enter again to forget */
+    bool joining;                /* after Connect: show "Joining" / "Connected" */
     char note[41];               /* result / hint line */
 } wset_t;
 

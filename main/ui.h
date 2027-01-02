@@ -3,7 +3,7 @@
  *   Header : slot number (* = unsaved), BLE MIDI indicator, song title,
  *            NAV/EDIT, battery
  *   TABLE  : 8 buttons per page, all 7 columns: N1-N4, PAT, CH, VEL
- *   INFO   : firmware, song, Bluetooth, Wi-Fi/IP, keyboard status and key help
+ *   INFO   : firmware, Bluetooth, USB MIDI, sync, Wi-Fi/IP, editor address, keyboard
  * The page follows the selected button (buttons 1-8 / 9-16).
  */
 #pragma once

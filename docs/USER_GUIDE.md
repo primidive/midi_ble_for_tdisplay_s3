@@ -374,21 +374,18 @@ Press **Del** to switch between the button table and the INFO screen:
 
 ![The INFO screen](images/30_info.png)
 
-It shows the firmware version, the song, the Bluetooth name and state, sync,
+It shows the firmware version, the Bluetooth name and state, sync,
 the Wi-Fi address, the address of the [web editor](#12-wi-fi-setup-updates-and-the-web-editor)
 (for example `tdisplay-s3.local/presets`; type it into a browser on the same
 network. If your phone or browser can't open `.local` names, as on many
 Android phones, use the Wi-Fi line's IP address instead, e.g.
-`192.168.4.155/presets`) and the keyboard, followed by a short key summary. A problem
+`192.168.4.155/presets`; shown once the board is on Wi-Fi) and the keyboard. A problem
 (for example a slot file that couldn't be read, or Wi-Fi trouble) appears in
 yellow below the keyboard line.
 
 Press **E** on the INFO screen to open [Wi-Fi setup](#12-wi-fi-setup-updates-and-the-web-editor). Until a network
 is set up, the Wi-Fi line reads *not set up: press GPIO0*; with Wi-Fi
 switched off it reads *off*, with the sync channel if sync is on.
-
-The key summary uses the keyboard and board names: Fn/Sym = ↑/↓, w/2 = ←/→,
-q/1 = </>, a = #, Aa = ▶, GPIO0 = E and GPIO14 = W.
 
 ---
 

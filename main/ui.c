@@ -371,15 +371,13 @@ static void render_table(const app_state_t *a)
 static void render_info(const app_state_t *a)
 {
     char buf[64];
-    int y = 24;
-    /* 7 help lines + the status line + 7 or 8 info lines in the space below the header */
-    const int lines = 7 + 1 + (a->usb_midi ? 8 : 7);
+    int y = 28;
+    /* the status line + 6 or 7 info lines in the space below the header */
+    const int lines = 1 + (a->usb_midi ? 7 : 6);
     int dy = (DISPLAY_H - y - 2) / lines;
-    dy = dy > 11 ? 11 : dy;
+    dy = dy > 16 ? 16 : dy;
 
     snprintf(buf, sizeof(buf), "Firmware  v%s", esp_app_get_description()->version);
-    display_text(2, y, buf, 1, C_TEXT); y += dy;
-    snprintf(buf, sizeof(buf), "Song      %s", a->preset.title);
     display_text(2, y, buf, 1, C_TEXT); y += dy;
     static const char *const ble_txt[] = {"waiting", "connecting", "connected"};
     snprintf(buf, sizeof(buf), "BLE MIDI  \"%s\" %s", wifi_ble_name(), ble_txt[a->ble]);
@@ -411,28 +409,12 @@ static void render_info(const app_state_t *a)
             int cw = avail / len;
             display_text_ex(x0, y, url, cw < 5 ? 5 : cw, 8, 1, C_BLE_ON);
         }
-    } else {
-        display_text(2, y, "Editor    needs Wi-Fi", 1, C_DIM);
+        y += dy;
     }
-    y += dy;
     snprintf(buf, sizeof(buf), "Keyboard  %s", s_snap.kb);
     display_text(2, y, buf, 1, C_TEXT); y += dy;
     if (s_snap.status[0]) {
         display_text(2, y, s_snap.status, 1, C_WARN);
-    }
-    y += dy + 2;
-
-    static const char *const help[] = {
-        "Play 1-8   Spc l p 0   n j i 8",
-        "Play 9-16  v g y 6     x d r 4",
-        "Move  Fn/Sym up/down  w/2 left/right",
-        "Edit GPIO0  Fn/Sym +/-1  q/1 -/+10",
-        "View Del Slot q/1 Notes a Panic GPIO14",
-        "Save: hold GPIO14 5s Play Aa Wi-Fi GPIO0",
-        "Seq: w/2 past VEL/N1 E+q/1 BPM Sync Ent",
-    };
-    for (size_t i = 0; i < sizeof(help) / sizeof(help[0]); i++, y += dy) {
-        display_text(2, y, help[i], 1, C_DIM);
     }
 }
 
@@ -525,7 +507,14 @@ static void render_wset(const app_state_t *a)
     snprintf(buf, sizeof(buf), "Wi-Fi %s", s_snap.info);
     display_text(x0, y, buf, 1, strncmp(s_snap.info, "IP ", 3) == 0 ? C_BLE_ON : C_TEXT);
     y += 11;
-    if (w->note[0]) {
+    const bool on_net = strncmp(s_snap.info, "IP ", 3) == 0;
+    if (w->joining && on_net) {
+        snprintf(buf, sizeof(buf), "Connected to %.26s", w->ssid);
+        display_text(x0, y, buf, 1, C_BLE_ON);
+    } else if (w->joining && !s_snap.status[0]) {
+        snprintf(buf, sizeof(buf), "Saved. Joining %.24s", w->ssid);
+        display_text(x0, y, buf, 1, C_WARN);
+    } else if (w->note[0]) {
         display_text(x0, y, w->note, 1, C_WARN);
     } else if (s_snap.status[0]) {
         display_text(x0, y, s_snap.status, 1, C_WARN);

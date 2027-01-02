@@ -1198,7 +1198,8 @@ static void wset_connect(void)
         w->ota_changed = false;
     }
     wifi_set_network(w->ssid, w->pass);         /* saves and (re)joins */
-    snprintf(w->note, sizeof(w->note), "Saved. Joining %.24s", w->ssid);
+    w->note[0] = 0;
+    w->joining = true;                          /* the screen follows the Wi-Fi line */
 }
 
 /* A key on the menu or the network list */
@@ -1310,6 +1311,9 @@ static bool wset_key(uint8_t key, cardkb_event_t ev)
                 return false;
             }
         }
+    }
+    if (ev == CARDKB_PRESS) {
+        s.wset.joining = false;                 /* any key: drop the Joining / Connected line */
     }
     if (s.wset.typing >= 0) {
         wset_type_key(key, ev);

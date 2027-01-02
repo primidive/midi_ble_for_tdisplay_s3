@@ -40,15 +40,22 @@ command -v idf.py >/dev/null || { echo 'run ESP-IDF export.sh first (idf.py not 
 
 INST=$REPO/docs/install
 OUT=$INST/firmware/v$VER
-mkdir -p $OUT
-BIN=midi_controller_nowifi_v$VER.bin
-(cd $TMP/build && python -m esptool --chip esp32s3 merge-bin -o $OUT/$BIN @flash_args >/dev/null)
+rm -rf $OUT && mkdir -p $OUT
+# The parts are flashed separately at their own offsets, so the board's
+# settings (NVS: Wi-Fi network, OTA password, last slot...) between them are
+# kept unless the user ticks "erase". The app is also the file for updating
+# over Wi-Fi (the board's own upload page), so it is attached to the release.
+APP=midi_controller_v$VER.bin
+cp $TMP/build/bootloader/bootloader.bin $TMP/build/partition_table/partition-table.bin \
+   $TMP/build/ota_data_initial.bin $OUT/
+cp $TMP/build/midi_controller.bin $OUT/$APP
+grep -E '^0x' $TMP/build/flash_args | sed "s#midi_controller.bin#$APP#; s#[^ ]*/##" > $OUT/parts.txt
 
 # refuse to publish if a private value slipped in
-python3 -I - "$OUT/$BIN" "$REPO" <<'PY'
-import re, sys, os
-binf, repo = sys.argv[1:3]
-data = open(binf, 'rb').read()
+python3 -I - "$OUT" "$REPO" <<'PY2'
+import re, sys, os, shutil
+out, repo = sys.argv[1:3]
+data = b''.join(open(os.path.join(out, f), 'rb').read() for f in os.listdir(out) if f.endswith('.bin'))
 bad = []
 sec = os.path.join(repo, 'main', 'user_secrets.h')
 if os.path.exists(sec):
@@ -56,20 +63,26 @@ if os.path.exists(sec):
         if len(v) >= 3 and v.encode() in data:
             bad.append(k)
 if bad:
-    os.remove(binf)
-    sys.exit('private value found in the binary (' + ', '.join(bad) + '); binary deleted')
-PY
+    shutil.rmtree(out)
+    sys.exit('private value found in the firmware (' + ', '.join(bad) + '); files deleted')
+PY2
 
 # manifests: one per version (kept for every release), plus manifest.json = latest;
 # versions.json lists all versions, newest first, for the page's version menu
-python3 -I - "$INST" "$VER" "$BIN" <<'PY'
+python3 -I - "$INST" "$VER" <<'PY2'
 import json, os, sys, datetime
-inst, ver, binname = sys.argv[1:4]
-def manifest(path):
-    return {"name": "BLE MIDI controller (no Wi-Fi)", "version": ver,
+inst, ver = sys.argv[1:3]
+out = os.path.join(inst, 'firmware', 'v' + ver)
+parts = []
+for line in open(os.path.join(out, 'parts.txt')):
+    off, name = line.split()
+    parts.append({"path": name, "offset": int(off, 16)})
+os.remove(os.path.join(out, 'parts.txt'))
+def manifest(ver, parts):
+    return {"name": "BLE MIDI controller", "version": ver,
             "new_install_prompt_erase": True, "new_install_improv_wait_time": 0,
-            "builds": [{"chipFamily": "ESP32-S3", "parts": [{"path": path, "offset": 0}]}]}
-json.dump(manifest(binname), open(os.path.join(inst, 'firmware', 'v' + ver, 'manifest.json'), 'w'), indent=2)
+            "builds": [{"chipFamily": "ESP32-S3", "parts": parts}]}
+json.dump(manifest(ver, parts), open(os.path.join(out, 'manifest.json'), 'w'), indent=2)
 vf = os.path.join(inst, 'versions.json')
 vers = json.load(open(vf)) if os.path.exists(vf) else []
 vers = [v for v in vers if v['version'] != ver]
@@ -78,10 +91,16 @@ vers.append({"version": ver, "date": datetime.date.today().isoformat(),
 key = lambda v: [int(x) for x in v['version'].split('.')]
 vers.sort(key=key, reverse=True)
 json.dump(vers, open(vf, 'w'), indent=2)
-latest = vers[0]['version']
-json.dump(manifest(f"firmware/v{latest}/midi_controller_nowifi_v{latest}.bin") | {"version": latest},
-          open(os.path.join(inst, 'manifest.json'), 'w'), indent=2)
+# the latest version's manifest, with its paths made relative to docs/install
+latest = vers[0]
+m = json.load(open(os.path.join(inst, latest['manifest'])))
+base = os.path.dirname(latest['manifest'])
+for b in m['builds']:
+    for p in b['parts']:
+        p['path'] = base + '/' + p['path']
+json.dump(m, open(os.path.join(inst, 'manifest.json'), 'w'), indent=2)
 print('versions:', ', '.join(v['version'] for v in vers))
-PY
-echo "built docs/install/firmware/v$VER/$BIN (v$VER)"
-echo "attach it to the GitHub release v$VER"
+PY2
+
+echo "done: $OUT"
+echo "attach $OUT/$APP to the GitHub release (update over Wi-Fi on the board's page)"
