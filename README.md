@@ -23,8 +23,6 @@ More information about the build is on the
 **New to the controller? Read the [user guide](docs/USER_GUIDE.md)**, with
 pictures of every screen.
 
-![Performance mode](docs/images/20_perf_nav.png)
-
 ## Features
 
 - **Bluetooth LE MIDI** – works with any BLE MIDI host (e.g. macOS, iOS/iPadOS);
