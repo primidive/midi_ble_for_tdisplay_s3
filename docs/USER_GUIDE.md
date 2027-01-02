@@ -564,6 +564,8 @@ needed. The board loads the new version straight away. The file format is descri
 This lists the sound each **PAT** number plays with the SoundFont
 **GeneralUser GS SoftSynth v1.44** (`GeneralUser GS SoftSynth v1.44.sf2`),
 for example in a FluidSynth-based synth app.
+GeneralUser GS is by **S. Christian Collins**
+([schristiancollins.com](https://schristiancollins.com/generaluser.php)).
 All of it is also on one
 **[printable landscape page (PDF)](patches_generaluser_gs.pdf)**.
 

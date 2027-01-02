@@ -458,3 +458,8 @@ curl -X PUT --data-binary @slot05.txt \
 ## License
 
 [MIT](LICENSE)
+
+The patch and drum kit names in the documentation come from the
+**GeneralUser GS** SoundFont by **S. Christian Collins**
+([schristiancollins.com/generaluser](https://schristiancollins.com/generaluser.php)).
+The SoundFont itself is not included in this repository.
