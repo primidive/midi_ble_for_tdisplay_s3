@@ -108,7 +108,7 @@ the left (X, D, R, 4).
 The board starts on the note table. The arrows show which keys take you to
 the other screens (in navigate mode):
 
-![Moving between the note table, the next slot, the two sequencer pages, the INFO screen and performance mode](images/navigation.svg)
+![Moving between the note table, the next slot, the two sequencer pages, the INFO screen, Wi-Fi setup and performance mode](images/navigation.svg)
 
 - **Sequencer:** **→** on the table's VEL column opens the steps page, and
   **←** on N1 opens the settings page. **→** at step 32 and **←** at M move
@@ -117,6 +117,7 @@ the other screens (in navigate mode):
 - **Song slots:** **>** goes to the next slot and **<** to the previous one
   (with unsaved edits, it asks first).
 - **INFO:** **Del** switches between the table and the INFO screen.
+- **Wi-Fi setup:** **E** on the INFO screen; **Del** or **E** goes back.
 - **Performance mode:** hold **#** for 1 s from any screen, and hold it again
   to leave.
 
