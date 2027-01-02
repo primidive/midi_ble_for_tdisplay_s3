@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install the BLE MIDI controller firmware</title>
+<script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+         max-width: 680px; margin: 40px auto; padding: 0 20px; line-height: 1.5; color: #1d1d1f; }
+  h1 { font-size: 28px; margin-bottom: 4px; }
+  .sub { color: #555; margin-top: 0; }
+  h2 { font-size: 19px; margin-top: 32px; border-bottom: 1.5px solid #1f4f8f; padding-bottom: 4px; }
+  .install { margin: 28px 0; padding: 24px; background: #f2f5fa; border-radius: 10px; text-align: center; }
+  esp-web-install-button button { font-size: 17px; padding: 12px 28px; border: 0; border-radius: 8px;
+         background: #1f4f8f; color: #fff; cursor: pointer; }
+  esp-web-install-button button:hover { background: #163a6b; }
+  .warn { color: #a33; }
+  .ver { color: #666; font-size: 14px; margin-top: 10px; }
+  li { margin-bottom: 6px; }
+  code { background: #eee; padding: 1px 4px; border-radius: 3px; }
+  img { max-width: 100%; border-radius: 8px; }
+</style>
+</head>
+<body>
+
+<h1>BLE MIDI controller</h1>
+<p class="sub">Install the firmware on a LilyGO T-Display S3, straight from your browser.</p>
+
+<img src="../images/panel.jpg" alt="The controller: panel and inside the case">
+
+<div class="install">
+  <esp-web-install-button manifest="manifest.json">
+    <button slot="activate">Install</button>
+    <span slot="unsupported" class="warn">Your browser can't install firmware. Please open this page
+      in <b>Chrome</b> or <b>Edge</b> on a computer.</span>
+    <span slot="not-allowed" class="warn">The page has to be opened over https to install firmware.</span>
+  </esp-web-install-button>
+  <div class="ver" id="ver"></div>
+</div>
+
+<h2>What you need</h2>
+<ul>
+  <li>A computer with <b>Chrome</b> or <b>Edge</b> (Windows, macOS, Linux or ChromeOS). Safari, Firefox
+    and phones can't talk to USB serial ports.</li>
+  <li>A <b>USB-C data cable</b>. Many cables only charge: if the board isn't found, try another cable.</li>
+  <li>No drivers: the board uses the ESP32-S3's built-in USB.</li>
+</ul>
+
+<h2>Installing</h2>
+<ol>
+  <li>Plug the board into the computer.</li>
+  <li>Press <b>Install</b> above and choose the board in the list (usually
+    <i>USB JTAG/serial debug unit</i>), then press <b>Connect</b>.</li>
+  <li>Choose <b>Install BLE MIDI controller (no Wi-Fi)</b>. When asked <i>Erase device?</i>, leave the box
+    <b>unticked</b> to keep the board's saved slots (tick it only for a completely fresh start).</li>
+  <li>Wait for it to finish (about a minute), then unplug the board and plug it back in.</li>
+</ol>
+<p><b>Board not in the list?</b> Unplug it, hold the <b>BOOT</b> button (labelled BOOT or IO0), plug it
+  in, let go of the button and press Install again. After installing, press the reset button (<b>RST</b>) or re-plug it.</p>
+
+<h2>About this version</h2>
+<ul>
+  <li>Bluetooth MIDI, USB MIDI, the keyboard, the sequencer, saved slots and the battery indicator all
+    work as usual. The Bluetooth name is <b>BLE MIDI</b>.</li>
+  <li><b>Wi-Fi is off</b> in this version: no Wi-Fi updates, no web slot editor and no sequencer sync
+    between boards. Updates are done again from this page.</li>
+  <li>New boards start with the 32 factory slots.</li>
+  <li>For Wi-Fi, build the firmware yourself with your own network details: see the
+    <a href="https://github.com/primidive/midi_ble_for_tdisplay_s3#building-and-flashing">README</a>.</li>
+</ul>
+
+<h2>Next steps</h2>
+<p>Read the <a href="https://github.com/primidive/midi_ble_for_tdisplay_s3/blob/main/docs/USER_GUIDE.md">user guide</a>
+  to pair the controller and learn the keys, or print the
+  <a href="../USER_GUIDE_booklet.pdf">booklet</a>.
+  Source code and everything else:
+  <a href="https://github.com/primidive/midi_ble_for_tdisplay_s3">github.com/primidive/midi_ble_for_tdisplay_s3</a>
+  (MIT licence).</p>
+
+<script>
+  fetch('manifest.json').then(r => r.json())
+    .then(m => { document.getElementById('ver').textContent = 'Firmware v' + m.version + ' · no Wi-Fi'; })
+    .catch(() => {});
+</script>
+</body>
+</html>

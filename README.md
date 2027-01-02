@@ -69,6 +69,12 @@ with and without a battery. Prices as of January 1, 2027.
 
 ## Building and flashing
 
+**No tools? Install from your browser:** open the
+**[web installer](https://primidive.github.io/midi_ble_for_tdisplay_s3/install/)** in Chrome or Edge,
+plug in the board and press *Install*. That version has Wi-Fi turned off (no Wi-Fi updates, web
+editor or board-to-board sync); build it yourself as below to use Wi-Fi.
+`tools/webflash/build.sh` rebuilds the installer's firmware.
+
 Requires [ESP-IDF](https://docs.espressif.com/projects/esp-idf/) **v6.1** (target `esp32s3`).
 
 1. **Wi-Fi details**: type your network name and password into
